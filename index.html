@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מטרונום">
+<meta name="theme-color" content="#111318">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>מטרונום שכבות</title>
+<meta name="claude:search" content="A layered metronome for musicians, built for the iPhone screen. Set the main tempo with plus and minus buttons, a rotary wheel, typing a number or tap tempo, then stack click layers, each with its own time signature, subdivision from 1 to 9, per-note accents and mutes, and its own sound, plus a millisecond nudge that slides a layer early or late for flam practice, and a swing control that morphs paired notes from straight to triplet feel. A training tab holds tempo ramp programs: start and end tempo, jump size, jump every N seconds or bars, and an optional round trip back. A mixer tab balances the layers with volume, three-band EQ, pan, mute and solo. Looks like a dark hardware drum-machine panel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a stage tool — calm, exact, large targets, nothing decorative
+   IDEA: a hardware drum-machine panel: one big tempo dial, step rows per layer, a channel-strip mixer
+   PICTURE: the tempo dial with its knurled ring, pulsing on every beat
+   COLOUR and TYPE: graphite panel, signal red accent, one colour per layer; Rubik (Hebrew + numerals)
+   LAYOUT: dial on top, layer cards below, fixed transport bar at the bottom (layers | play | mixer) */
+:root{color-scheme:light dark;--bg:light-dark(#e9e7e3,#111318);--panel:light-dark(#fff,#1b1e25);--panel2:light-dark(#f3f1ee,#232731);--ink:light-dark(#15171c,#eef0f3);--mute:light-dark(#686c75,#8c92a0);--line:light-dark(#d6d3cd,#2c303a);--acc:#ff5a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip}
+body{padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+main{max-width:560px;margin:0 auto}
+button,select,input{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.top{display:flex;align-items:baseline;justify-content:space-between;padding:14px 2px 4px}
+.top h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.01em}
+.top small{color:var(--mute);font-size:13px}
+.tempo{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;gap:6px;direction:ltr;margin-top:4px}
+.pm{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:28px;font-weight:500;display:grid;place-items:center;user-select:none;-webkit-user-select:none}
+.pm:active{background:var(--panel2)}
+.dial{position:relative;width:min(100%,300px);aspect-ratio:1;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.dial .ring{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.dial .tick{stroke:var(--mute);stroke-width:2;stroke-linecap:round;opacity:.55}
+.dial .mark{fill:var(--acc)}
+.dial .core{fill:var(--bg);stroke:var(--line)}
+.dial .glow{fill:none;stroke:var(--acc);stroke-width:6;opacity:0}
+.dial.p .glow{animation:pulse .18s ease-out}
+.dial.p.down .glow{stroke-width:10}
+@keyframes pulse{from{opacity:.95}to{opacity:0}}
+.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58%;text-align:center;pointer-events:none}
+.center input{pointer-events:auto;width:100%;background:none;border:0;text-align:center;font-size:clamp(52px,17vw,76px);font-weight:800;line-height:1;padding:0;letter-spacing:-.03em;font-variant-numeric:tabular-nums;border-radius:12px}
+.center input:focus{background:var(--panel2);outline:none}
+.center div{font-size:13px;color:var(--mute);margin-top:4px}
+.row2{display:flex;gap:10px;justify-content:center;margin:12px 0 6px}
+.tap{min-width:150px;height:48px;border-radius:24px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:16px}
+.tap:active,.tap.hit{background:var(--acc);color:#fff;border-color:var(--acc)}
+</style>
+<header class="top"><h1>מטרונום שכבות</h1><small>♩ = רבע</small></header>
+<section class="tempo" aria-label="טמפו ראשי">
+  <button class="pm" id="minus" aria-label="הורד טמפו">−</button>
+  <div class="dial" id="dial">
+    <svg viewBox="0 0 300 300" id="dsvg" aria-hidden="true">
+      <circle class="ring" cx="150" cy="150" r="146"/>
+      <circle class="glow" cx="150" cy="150" r="143"/>
+      <g id="rot"></g>
+      <circle class="core" cx="150" cy="150" r="98"/>
+    </svg>
+    <div class="center"><input id="bpm" inputmode="numeric" enterkeyhint="done" aria-label="טמפו בפעימות לדקה" value="120"><div id="tname">Allegro · BPM</div></div>
+  </div>
+  <button class="pm" id="plus" aria-label="העלה טמפו">+</button>
+</section>
+<div class="row2"><button class="tap" id="tap">TAP</button></div>
+<style>
+.pstat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:6px}
+.pstat[hidden]{display:none}
+.ptop{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.ptop span{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pbar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s linear}
+</style>
+<div class="pstat" id="pstat" hidden><div class="ptop"><b id="pname"></b><span id="ptxt"></span></div><div class="pbar"><i id="pfill"></i></div></div>
+
+<style>
+.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:14px;border-top:4px solid var(--c)}
+.card header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.card header b{font-size:17px;font-weight:700;flex:none}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.sel-wrap{flex:1}
+select{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:16px}
+.ico{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:14px;color:var(--mute)}
+.prm{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.prm>label{width:74px;font-size:14px;color:var(--mute);flex:none}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;direction:ltr}
+.step button{width:44px;height:40px;border:0;background:var(--panel2);font-size:20px}
+.step output{width:40px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.slash{font-weight:700;color:var(--mute)}
+.den{width:76px;flex:none}
+.subs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;flex:1;direction:ltr;min-width:240px}
+.subs button{height:40px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);font-weight:700;font-variant-numeric:tabular-nums}
+.subs button.sel{background:var(--c);border-color:var(--c);color:#fff}
+.grid{display:flex;flex-wrap:wrap;gap:8px;direction:ltr;margin-top:4px}
+.beat{display:flex;gap:3px;flex:1 1 calc(var(--n)*26px + 8px);padding:4px;border-radius:10px;background:var(--panel2)}
+.cell{flex:1;height:48px;border:0;border-radius:7px;background:transparent;padding:3px;display:flex;align-items:flex-end;position:relative}
+.cell i{display:block;width:100%;border-radius:4px;background:var(--c);transition:height .1s}
+.cell[data-l="3"] i{height:100%}
+.cell[data-l="2"] i{height:62%;opacity:.85}
+.cell[data-l="1"] i{height:30%;opacity:.6}
+.cell[data-l="0"] i{height:100%;background:transparent;border:1.5px dashed var(--line)}
+.cell.on{background:color-mix(in srgb,var(--c) 28%,transparent)}
+.cell.on i{filter:brightness(1.35)}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+.card{overflow:hidden}
+.grid{transform:translateX(calc(var(--off,0)*.5px));transition:transform .08s}
+.offv{width:74px!important;font-size:14px!important;font-weight:700;font-variant-numeric:tabular-nums}
+.offr{flex:1 1 140px}
+.cell.s2{transform:translateX(calc(var(--sw,0)*.333%));transition:transform .08s}
+.prog .pname{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:16px;font-weight:700}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.nf span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.nf input{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:1}
+.seg button{flex:1;height:40px;border:0;background:var(--panel2);font-weight:700}
+.seg button.sel{background:var(--ink);color:var(--bg)}
+.sw{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:500;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw span{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.sw span::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:right .15s}
+.sw input:checked+span{background:var(--acc)}
+.sw input:checked+span::after{right:23px}
+.sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.path{display:flex;align-items:flex-end;gap:2px;height:56px;margin:10px 0 6px;padding:6px;border-radius:10px;background:var(--panel2)}
+.path i{flex:1;background:var(--mute);opacity:.45;border-radius:2px 2px 0 0;min-height:3px}
+.path i.cur{background:var(--acc);opacity:1}
+.sum{font-size:14px;color:var(--mute);margin:0 0 12px}
+.go{width:100%;background:var(--acc);color:#fff}
+.add{margin-top:14px;border:1.5px dashed var(--line);border-radius:18px;padding:16px;text-align:center}
+.add p{margin:0 0 10px;font-weight:500}
+.btn{height:46px;padding:0 22px;border-radius:23px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:16px}
+.max{color:var(--mute);font-size:14px}
+</style>
+<section class="view" id="vLayers"><div id="layers"></div></section>
+<section class="view" id="vProg" hidden><div id="progs"></div></section>
+
+<style>
+.strip{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:14px;border-inline-start:5px solid var(--c)}
+.strip header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.strip header b{flex:1;font-size:17px}
+.strip header span{color:var(--mute);font-size:13px;font-weight:400}
+.tg{width:44px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:800}
+.tg.m.act{background:#e0453a;border-color:#e0453a;color:#fff}
+.tg.s.act{background:#f2b632;border-color:#f2b632;color:#1b1400}
+.strip.off{opacity:.55}
+.knob{display:grid;grid-template-columns:72px minmax(0,1fr) 58px;align-items:center;gap:10px;min-height:44px}
+.knob label{font-size:14px;color:var(--mute)}
+.knob output{font-size:14px;font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}
+.eqh{font-size:12px;color:var(--mute);margin:8px 0 0;border-top:1px solid var(--line);padding-top:8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;direction:ltr;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--c,var(--acc));margin-top:-10px;border:3px solid var(--panel);box-shadow:0 1px 4px #0006}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--c,var(--acc));border:3px solid var(--panel)}
+.rst{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;padding:8px 0 0}
+</style>
+<section class="view" id="vMixer" hidden><div id="mixer"></div></section>
+
+<style>
+.bar{position:fixed;inset:auto 0 0 0;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px max(14px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));z-index:5}
+.bar div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 76px;align-items:center;gap:6px}
+.tab{height:48px;border-radius:14px;border:0;background:transparent;font-weight:700;color:var(--mute)}
+.tab.cur{background:var(--panel2);color:var(--ink)}
+.play{width:68px;height:68px;margin-top:-26px;border-radius:50%;border:4px solid var(--bg);background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px #ff5a3c55}
+.play svg{width:28px;height:28px;fill:#fff}
+</style>
+<nav class="bar"><div>
+  <button class="tab cur" id="tL">שכבות</button>
+  <button class="tab" id="tP">אימון</button>
+  <button class="tab" id="tM">מיקסר</button>
+  <button class="play" id="play" aria-label="נגן"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+</div></nav>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const SOUNDS=[['click','קליק'],['wood','וודבלוק'],['beep','ביפ אלקטרוני'],['clave','קלאבס'],['rim','רים'],['cowbell','קאובל'],['hat','היי-האט'],['shaker','שייקר'],['kick','קיק']];
+const SNAME=Object.fromEntries(SOUNDS);
+const ACC={click:1.35,wood:1.25,beep:1.5,clave:1.2,rim:1.2,cowbell:1.18,hat:1,shaker:1,kick:1.12};
+const COLORS=['#ff5a3c','#2fb6c9','#f2b632','#a77bf3','#4fc27a','#ff7fb0'];
+const MAXL=6,KEY='layer-metronome.v1';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const defCells=(num,sub)=>Array.from({length:num*sub},(_,i)=>i===0?3:i%sub===0?2:1);
+function newLayer(k){const sub=k===0?1:[2,3,4,2,3][(k-1)%5];return{id:uid(),num:4,den:4,sub,sound:SOUNDS[[0,6,1,3,4,5][k%6]][0],cells:defCells(4,sub),vol:.8,pan:0,low:0,mid:0,high:0,mute:false,solo:false,off:0,swing:0,color:COLORS[k%COLORS.length]}}
+let S={bpm:120,master:.9,layers:[newLayer(0)]};
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.layers&&j.layers.length)S=j}catch(e){}
+const defProg=()=>({id:uid(),name:'עלייה הדרגתית',from:60,to:120,step:5,every:4,unit:'bar',trip:true});
+if(!Array.isArray(S.progs))S.progs=[defProg()];
+S.layers.forEach(L=>{if(typeof L.off!=='number')L.off=0;if(typeof L.swing!=='number')L.swing=0});
+/* swing: second note of each pair is pushed late; 100% = 2:1 triplet feel (shift of 1/3 cell) */
+const isS2=(L,i)=>(L.sub>1?i%L.sub:i)%2===1;
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
+const L_=id=>S.layers.find(l=>l.id===id);
+
+/* ---------- audio ---------- */
+let ctx=null,master=null;const buf={},nodes={};
+function mk(dur,fn){const sr=ctx.sampleRate,n=Math.floor(sr*dur),b=ctx.createBuffer(1,n,sr),d=b.getChannelData(0),st={ph:0,p:0,y:0};let m=0;
+ for(let i=0;i<n;i++){d[i]=fn(i/sr,st,sr);m=Math.max(m,Math.abs(d[i]))}
+ const f=Math.floor(sr*.004);for(let i=0;i<n;i++){d[i]*=.9/(m||1);if(i>n-f)d[i]*=(n-i)/f}return b}
+const TAU=Math.PI*2,R=()=>Math.random()*2-1,sq=x=>Math.sin(x)>0?1:-1;
+function buildBuffers(){
+ buf.click=mk(.05,t=>R()*Math.exp(-t*900)*.6+Math.sin(TAU*2400*t)*Math.exp(-t*280));
+ buf.wood=mk(.13,t=>Math.sin(TAU*950*t)*Math.exp(-t*45)+.3*Math.sin(TAU*2650*t)*Math.exp(-t*90));
+ buf.beep=mk(.09,t=>Math.sin(TAU*1000*t)*Math.min(1,t/.002)*Math.exp(-t*22));
+ buf.clave=mk(.09,t=>Math.sin(TAU*2500*t)*Math.exp(-t*55));
+ buf.rim=mk(.08,t=>Math.sin(TAU*1750*t)*Math.exp(-t*120)+.5*R()*Math.exp(-t*400)+.5*Math.sin(TAU*500*t)*Math.exp(-t*80));
+ buf.cowbell=mk(.35,(t,s)=>{const x=(sq(TAU*587*t)+sq(TAU*845*t))*Math.exp(-t*13);s.y+=.3*(x-s.y);return s.y});
+ buf.hat=mk(.09,(t,s)=>{const x=R(),y=x-s.p;s.p=x;return y*Math.exp(-t*55)});
+ buf.shaker=mk(.11,(t,s)=>{const x=R(),y=x-s.p;s.p=x;return y*(t<.012?t/.012:Math.exp(-(t-.012)*45))});
+ buf.kick=mk(.35,(t,s,sr)=>{s.ph+=TAU*(48+110*Math.exp(-t*35))/sr;return Math.sin(s.ph)*Math.exp(-t*9)});
+}
+function initAudio(){
+ if(ctx)return;
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+ master=ctx.createGain();master.gain.value=S.master*S.master;
+ const comp=ctx.createDynamicsCompressor();comp.threshold.value=-8;comp.ratio.value=4;
+ master.connect(comp);comp.connect(ctx.destination);
+ buildBuffers();S.layers.forEach(ensureNodes);
+ const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,ctx.sampleRate);s.connect(ctx.destination);s.start(0);
+}
+function ensureNodes(L){
+ if(!ctx||nodes[L.id])return;
+ const lo=ctx.createBiquadFilter(),mi=ctx.createBiquadFilter(),hi=ctx.createBiquadFilter(),g=ctx.createGain();
+ lo.type='lowshelf';lo.frequency.value=250;mi.type='peaking';mi.frequency.value=1300;mi.Q.value=.9;hi.type='highshelf';hi.frequency.value=4500;
+ lo.connect(mi);mi.connect(hi);let last=hi,p=null;
+ if(ctx.createStereoPanner){p=ctx.createStereoPanner();hi.connect(p);last=p}
+ last.connect(g);g.connect(master);nodes[L.id]={lo,mi,hi,p,g};applyMix(L);
+}
+function applyMix(L){
+ const n=nodes[L.id];if(!n)return;const t=ctx.currentTime,solo=S.layers.some(x=>x.solo),on=!L.mute&&(!solo||L.solo);
+ n.g.gain.setTargetAtTime(on?L.vol*L.vol:0,t,.015);n.lo.gain.setTargetAtTime(L.low,t,.02);n.mi.gain.setTargetAtTime(L.mid,t,.02);n.hi.gain.setTargetAtTime(L.high,t,.02);
+ if(n.p)n.p.pan.setTargetAtTime(L.pan,t,.02);
+}
+const mixAll=()=>S.layers.forEach(applyMix);
+function hit(L,lv,t){
+ ensureNodes(L);const s=ctx.createBufferSource(),g=ctx.createGain();
+ s.buffer=buf[L.sound];g.gain.value=[0,.36,.7,1][lv];if(lv===3)s.playbackRate.value=ACC[L.sound]||1;
+ s.connect(g);g.connect(nodes[L.id].lo);s.start(Math.max(ctx.currentTime,t));
+}
+
+/* ---------- scheduler ---------- */
+let playing=false,timer=null,run={},vq=[],wl=null,tmap=[],P=null;
+const bpmAt=t=>{let b=S.bpm;for(const e of tmap)if(e.t<=t+1e-6)b=e.bpm;return b};
+const cellDur=(L,t)=>60/bpmAt(t)*4/L.den/L.sub;
+function align(L){
+ const ref=S.layers.find(x=>x!==L&&run[x.id]);
+ if(!ref)return{t:ctx.currentTime+.1,i:0};
+ const r=run[ref.id],len=ref.cells.length;return{t:r.t+((len-r.i)%len)*cellDur(ref,r.t),i:0};
+}
+const ended=t=>P&&P.endAt!=null&&t>=P.endAt-1e-4;
+function tick(){
+ const ahead=ctx.currentTime+.12;
+ for(const L of S.layers){
+  let r=run[L.id]||(run[L.id]=align(L));const len=L.cells.length,lead=L===S.layers[0];
+  while(r.t<ahead&&!ended(r.t)){
+   r.i%=len;
+   if(lead&&P){progStep(L,r);if(ended(r.t))break}
+   const lv=L.cells[r.i],o=(L.off||0)/1000+(L.swing&&isS2(L,r.i)?cellDur(L,r.t)*L.swing/300:0);if(lv>0)hit(L,lv,r.t+o);
+   vq.push({t:r.t+o,r:r.t,id:L.id,i:r.i,beat:r.i%L.sub===0,down:r.i===0,lead});
+   r.t+=cellDur(L,r.t);r.i=(r.i+1)%len}
+ }
+}
+/* training program: jumps land on the lead layer's bar line (bars) or next beat (time) */
+function progStep(L,r){
+ if(r.t<=P.segT+1e-6)return;
+ if(P.unit==='bar'){if(r.i!==0)return;if(++P.bars>=P.every)advance(r.t)}
+ else{if(r.i%L.sub!==0)return;if(r.t-P.segT>=P.every-1e-3)advance(r.t)}
+}
+function advance(T){P.idx++;P.bars=0;P.segT=T;if(P.idx>=P.list.length){P.endAt=T;return}tmap.push({t:T,bpm:P.list[P.idx]});P.hist.push({t:T,idx:P.idx})}
+async function start(){
+ initAudio();try{await ctx.resume()}catch(e){}
+ tmap=[];const t0=ctx.currentTime+.1;run={};S.layers.forEach(L=>run[L.id]={t:t0,i:0});
+ if(P){Object.assign(P,{segT:t0,hist:[{t:t0,idx:0}],idx:0,bars:0,vbar:0,endAt:null});$('#pstat').hidden=false}
+ playing=true;tick();timer=setInterval(tick,25);
+ try{wl=await navigator.wakeLock.request('screen')}catch(e){}
+ $('#pico').innerHTML='<rect x="6" y="5" width="4.5" height="14" rx="1"/><rect x="13.5" y="5" width="4.5" height="14" rx="1"/>';$('#play').setAttribute('aria-label','עצור');
+}
+function stop(){
+ playing=false;clearInterval(timer);vq=[];run={};tmap=[];
+ if(P){P=null;$('#pstat').hidden=true;renderProgs()}
+ document.querySelectorAll('.cell.on').forEach(c=>c.classList.remove('on'));
+ try{wl&&wl.release()}catch(e){}wl=null;
+ $('#pico').innerHTML='<path d="M7 4.5v15l12-7.5z"/>';$('#play').setAttribute('aria-label','נגן');
+}
+$('#play').onclick=()=>playing?stop():start();
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();playing?stop():start()}});
+let refs={};const dial=$('#dial');
+function frame(){
+ if(ctx){const now=ctx.currentTime;
+  while(tmap.length&&tmap[0].t<=now){S.bpm=tmap.shift().bpm;showBpm();save()}
+  if(P&&playing){if(P.endAt!=null&&now>=P.endAt+.05){stop();pmsg('התוכנית הסתיימה')}else progUI(now)}}
+ if(ctx&&vq.length){const now=ctx.currentTime;const keep=[];
+  for(const v of vq){if(v.t>now){keep.push(v);continue}
+   if(P&&v.lead&&v.down)P.vbar=P.hist.some(h=>Math.abs(h.t-v.r)<1e-4)?1:(P.vbar||0)+1;
+   const cs=refs[v.id];if(cs){cs.forEach(c=>c.classList.remove('on'));cs[v.i]&&cs[v.i].classList.add('on')}
+   if(S.layers[0]&&v.id===S.layers[0].id&&v.beat){dial.classList.remove('p','down');void dial.offsetWidth;dial.classList.add('p');if(v.down)dial.classList.add('down')}}
+  vq=keep}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- tempo ---------- */
+const NAMES=[[60,'Largo'],[66,'Larghetto'],[76,'Adagio'],[108,'Andante'],[120,'Moderato'],[168,'Allegro'],[200,'Presto'],[1e9,'Prestissimo']];
+const bpmIn=$('#bpm');
+function showBpm(){if(document.activeElement!==bpmIn)bpmIn.value=S.bpm;$('#tname').textContent=NAMES.find(n=>S.bpm<n[0])[1]+' · BPM'}
+function setBpm(v){
+ if(P){P=null;tmap=[];renderProgs();pmsg('התוכנית בוטלה: הטמפו שונה ידנית')}
+ tmap=[];S.bpm=Math.max(20,Math.min(400,Math.round(v)));showBpm();save()}
+bpmIn.addEventListener('focus',()=>setTimeout(()=>bpmIn.select(),0));
+bpmIn.addEventListener('keydown',e=>{if(e.key==='Enter')bpmIn.blur()});
+bpmIn.addEventListener('blur',()=>{const v=parseFloat(bpmIn.value);if(!isNaN(v)&&Math.round(v)!==S.bpm)setBpm(v);bpmIn.value=S.bpm});
+function repeatBtn(el,d){let to,iv;const go=()=>setBpm(S.bpm+d),end=()=>{clearTimeout(to);clearInterval(iv)};
+ el.addEventListener('pointerdown',e=>{e.preventDefault();go();to=setTimeout(()=>iv=setInterval(go,70),420)});
+ ['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,end))}
+repeatBtn($('#minus'),-1);repeatBtn($('#plus'),1);
+const rot=$('#rot');let ang=0;
+rot.innerHTML=Array.from({length:60},(_,i)=>`<line class="tick" x1="150" y1="14" x2="150" y2="${i%5?28:34}" transform="rotate(${i*6} 150 150)"/>`).join('')+'<circle class="mark" cx="150" cy="22" r="6"/>';
+const svg=$('#dsvg');let drag=null;
+const angOf=e=>{const r=svg.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI};
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);drag={a:angOf(e),acc:0}});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const a=angOf(e);let d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;drag.a=a;drag.acc+=d;ang+=d;rot.setAttribute('transform',`rotate(${ang} 150 150)`);
+ const st=Math.trunc(drag.acc/4);if(st){setBpm(S.bpm+st);drag.acc-=st*4}});
+['pointerup','pointercancel'].forEach(t=>svg.addEventListener(t,()=>drag=null));
+dial.addEventListener('wheel',e=>{e.preventDefault();setBpm(S.bpm+(e.deltaY<0?1:-1));ang+=e.deltaY<0?4:-4;rot.setAttribute('transform',`rotate(${ang} 150 150)`)},{passive:false});
+let taps=[];
+$('#tap').addEventListener('pointerdown',e=>{e.preventDefault();const now=performance.now();if(taps.length&&now-taps[taps.length-1]>2000)taps=[];taps.push(now);taps=taps.slice(-6);
+ const b=e.currentTarget;b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),90);
+ if(taps.length>1){const avg=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/avg)}});
+
+/* ---------- layers view ---------- */
+const swTxt=v=>v===0?'ישר':v===100?'טריולה':v+'%';
+const offTxt=v=>v===0?'בזמן':(v>0?'+':'−')+Math.abs(v)+'ms';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function gridHTML(L){let h='';for(let b=0;b<L.num;b++){h+='<div class="beat">';for(let s=0;s<L.sub;s++){const i=b*L.sub+s;h+=`<button class="cell${isS2(L,i)?' s2':''}" data-a="cell" data-i="${i}" data-l="${L.cells[i]}" aria-label="תו ${i+1}"><i></i></button>`}h+='</div>'}return h}
+function renderLayers(){
+ const box=$('#layers');
+ box.innerHTML=S.layers.map((L,k)=>`<section class="card" data-id="${L.id}" style="--c:${L.color}">
+ <header><span class="dot"></span><b>שכבה ${k+1}</b><div class="sel-wrap"><select data-f="sound" aria-label="סאונד">${SOUNDS.map(([v,n])=>`<option value="${v}"${v===L.sound?' selected':''}>${n}</option>`).join('')}</select></div>
+ <button class="ico" data-a="reset" aria-label="איפוס תבנית" title="איפוס תבנית">↺</button>${S.layers.length>1?'<button class="ico" data-a="del" aria-label="מחק שכבה" title="מחק שכבה">✕</button>':''}</header>
+ <div class="prm"><label>משקל</label><div class="step"><button data-a="num" data-d="-1" aria-label="פחות פעמות">−</button><output>${L.num}</output><button data-a="num" data-d="1" aria-label="יותר פעמות">+</button></div><span class="slash">/</span>
+ <select class="den" data-f="den" aria-label="יחידת פעמה">${[2,4,8,16].map(d=>`<option${d===L.den?' selected':''}>${d}</option>`).join('')}</select></div>
+ <div class="prm"><label>תת־חלוקה</label><div class="subs">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="sub" data-v="${n}" class="${n===L.sub?'sel':''}">${n}</button>`).join('')}</div></div>
+ <div class="prm"><label>הזזה</label><div class="step"><button data-a="offn" data-d="-1" aria-label="הקדם במילישנייה">‹</button><button class="offv" data-a="off0" aria-label="החזר לזמן">${offTxt(L.off)}</button><button data-a="offn" data-d="1" aria-label="אחר במילישנייה">›</button></div>
+ <input type="range" class="offr" data-f="off" min="-60" max="60" step="1" value="${L.off}" aria-label="הזזת השכבה במילישניות"></div>
+ <div class="prm"><label>סווינג</label><div class="step"><button data-a="swn" data-d="-5" aria-label="פחות סווינג">−</button><button class="offv swv" data-a="sw0" aria-label="החזר לישר">${swTxt(L.swing)}</button><button data-a="swn" data-d="5" aria-label="יותר סווינג">+</button></div>
+ <input type="range" class="offr" data-f="swing" min="0" max="100" step="1" value="${L.swing}" aria-label="סווינג, מישר לטריולה"></div>
+ <div class="grid" style="--n:${L.sub};--off:${L.off};--sw:${L.swing}">${gridHTML(L)}</div>
+ <p class="hint">הקשה על תו מחליפה: מודגש ← רגיל ← חלש ← מושתק. הזזה: גרירה ימינה מאחרת את השכבה, שמאלה מקדימה. 15–30ms נותן פלאם. סווינג: מאחר את התו השני בכל זוג, מ־0 (ישר) עד 100 (טריולה).</p></section>`).join('')+
+ (S.layers.length<MAXL?`<div class="add"><p>לפתוח שכבה נוספת?</p><button class="btn" data-a="add">כן, פתח שכבה</button></div>`:`<div class="add max">הגעת למקסימום של ${MAXL} שכבות</div>`);
+ refs={};box.querySelectorAll('.card').forEach(c=>refs[c.dataset.id]=[...c.querySelectorAll('.cell')]);
+}
+function reshape(L,num,sub){
+ const old=L.cells,os=L.sub,on=L.num,c=defCells(num,sub);
+ for(let b=0;b<Math.min(num,on);b++){if(sub===os)for(let s=0;s<sub;s++)c[b*sub+s]=old[b*os+s];else c[b*sub]=old[b*os]}
+ L.num=num;L.sub=sub;L.cells=c;if(playing)delete run[L.id];
+}
+$('#layers').addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='add'){const L=newLayer(S.layers.length);S.layers.push(L);ensureNodes(L);renderLayers();renderMixer();save();
+  const el=document.querySelector(`.card[data-id="${L.id}"]`);el&&el.scrollIntoView({behavior:'smooth',block:'start'});return}
+ const card=b.closest('.card'),L=L_(card.dataset.id);
+ if(a==='cell'){const i=+b.dataset.i,nx={3:2,2:1,1:0,0:3}[L.cells[i]];L.cells[i]=nx;b.dataset.l=nx;save();return}
+ if(a==='del'){const n=nodes[L.id];if(n){n.g.disconnect();delete nodes[L.id]}delete run[L.id];S.layers=S.layers.filter(x=>x!==L);mixAll();renderLayers();renderMixer();save();return}
+ if(a==='reset')L.cells=defCells(L.num,L.sub);
+ if(a==='offn')L.off=Math.max(-60,Math.min(60,L.off+ +b.dataset.d));
+ if(a==='off0')L.off=0;
+ if(a==='swn')L.swing=Math.max(0,Math.min(100,L.swing+ +b.dataset.d));
+ if(a==='sw0')L.swing=L.swing===0?100:0;
+ if(a==='num')reshape(L,Math.max(1,Math.min(16,L.num+ +b.dataset.d)),L.sub);
+ if(a==='sub')reshape(L,L.num,+b.dataset.v);
+ renderLayers();save();
+});
+$('#layers').addEventListener('input',e=>{
+ const f=e.target.dataset.f;if(f!=='off'&&f!=='swing')return;const card=e.target.closest('.card'),L=L_(card.dataset.id);
+ if(f==='swing'){L.swing=+e.target.value;card.querySelector('.swv').textContent=swTxt(L.swing);card.querySelector('.grid').style.setProperty('--sw',L.swing);save();return}
+ L.off=+e.target.value;card.querySelector('.offv').textContent=offTxt(L.off);card.querySelector('.grid').style.setProperty('--off',L.off);save();
+});
+$('#layers').addEventListener('change',e=>{
+ const f=e.target.dataset.f;if(!f)return;const L=L_(e.target.closest('.card').dataset.id);
+ if(f==='sound'){L.sound=e.target.value;renderMixer();if(ctx){const s=ctx.createBufferSource();ensureNodes(L);s.buffer=buf[L.sound];s.connect(nodes[L.id].lo);s.start()}}
+ if(f==='den'){L.den=+e.target.value;if(playing)delete run[L.id]}
+ save();
+});
+
+/* ---------- mixer view ---------- */
+const panTxt=v=>Math.abs(v)<.02?'מרכז':(v<0?'ש ':'ימ ')+Math.round(Math.abs(v)*100);
+const dbTxt=v=>(v>0?'+':'')+(+v).toFixed(1)+' dB';
+const fmt=(f,v)=>f==='vol'||f==='master'?Math.round(v*100)+'%':f==='pan'?panTxt(v):dbTxt(v);
+const knob=(f,lab,v,min,max,st)=>`<div class="knob"><label for="k-${f}">${lab}</label><input type="range" data-f="${f}" min="${min}" max="${max}" step="${st}" value="${v}" aria-label="${lab}"><output>${fmt(f,v)}</output></div>`;
+function renderMixer(){
+ const solo=S.layers.some(x=>x.solo);
+ $('#mixer').innerHTML=`<section class="strip" style="--c:var(--ink)"><header><b>מאסטר</b></header>${knob('master','ווליום',S.master,0,1,.01)}</section>`+
+ S.layers.map((L,k)=>`<section class="strip${L.mute||(solo&&!L.solo)?' off':''}" data-id="${L.id}" style="--c:${L.color}">
+ <header><span class="dot"></span><b>שכבה ${k+1} <span>${esc(SNAME[L.sound])} · ${L.num}/${L.den} · ÷${L.sub}</span></b>
+ <button class="tg m${L.mute?' act':''}" data-a="mute" aria-pressed="${L.mute}" aria-label="השתק">M</button><button class="tg s${L.solo?' act':''}" data-a="solo" aria-pressed="${L.solo}" aria-label="סולו">S</button></header>
+ ${knob('vol','ווליום',L.vol,0,1,.01)}${knob('pan','צידוד',L.pan,-1,1,.02)}
+ <p class="eqh">איקיו</p>${knob('low','נמוכים',L.low,-12,12,.5)}${knob('mid','אמצע',L.mid,-12,12,.5)}${knob('high','גבוהים',L.high,-12,12,.5)}
+ <button class="rst" data-a="flat">איפוס ערוץ</button></section>`).join('');
+}
+$('#mixer').addEventListener('input',e=>{
+ const f=e.target.dataset.f;if(!f)return;const v=+e.target.value;e.target.nextElementSibling.textContent=fmt(f,v);
+ if(f==='master'){S.master=v;if(master)master.gain.setTargetAtTime(v*v,ctx.currentTime,.015)}
+ else{const L=L_(e.target.closest('.strip').dataset.id);L[f]=v;applyMix(L)}save();
+});
+$('#mixer').addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const L=L_(b.closest('.strip').dataset.id);
+ if(b.dataset.a==='mute')L.mute=!L.mute;
+ if(b.dataset.a==='solo')L.solo=!L.solo;
+ if(b.dataset.a==='flat')Object.assign(L,{vol:.8,pan:0,low:0,mid:0,high:0});
+ mixAll();renderMixer();save();
+});
+
+/* ---------- training programs ---------- */
+const clampB=v=>Math.max(20,Math.min(400,Math.round(+v||0)));
+function plist(p){
+ const a=clampB(p.from),b=clampB(p.to),st=Math.max(1,Math.round(p.step)||1),d=b>=a?1:-1,l=[a];
+ while((b-l[l.length-1])*d>0)l.push(d>0?Math.min(b,l[l.length-1]+st):Math.max(b,l[l.length-1]-st));
+ return p.trip&&l.length>1?l.concat(l.slice(0,-1).reverse()):l;
+}
+function pdur(p){const l=plist(p),L0=S.layers[0],q=L0.num*4/L0.den,n=Math.max(1,p.every);
+ return p.unit==='sec'?l.length*n:l.reduce((s,b)=>s+n*q*60/b,0)}
+const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+const nf=(f,lab,v)=>`<label class="nf"><span>${lab}</span><input type="number" inputmode="numeric" data-f="${f}" value="${v}"></label>`;
+function renderProgs(){
+ $('#progs').innerHTML=S.progs.map(p=>{
+  const l=plist(p),mn=Math.min(...l),mx=Math.max(...l),on=P&&P.pid===p.id,up=clampB(p.to)>=clampB(p.from);
+  return `<section class="card prog" data-id="${p.id}" style="--c:var(--acc)">
+  <header><input class="pname" data-f="name" value="${esc(p.name)}" aria-label="שם התוכנית"><button class="ico" data-a="pdel" aria-label="מחק תוכנית">✕</button></header>
+  <div class="pgrid">${nf('from','טמפו התחלה',p.from)}${nf('to','טמפו סיום',p.to)}${nf('step','גודל קפיצה (BPM)',p.step)}${nf('every',p.unit==='bar'?'כל כמה תיבות':'כל כמה שניות',p.every)}</div>
+  <div class="prm"><label>קפיצה לפי</label><div class="seg"><button data-a="unit" data-v="bar" class="${p.unit==='bar'?'sel':''}">תיבות</button><button data-a="unit" data-v="sec" class="${p.unit==='sec'?'sel':''}">זמן</button></div></div>
+  <label class="sw"><input type="checkbox" data-f="trip"${p.trip?' checked':''}><span></span>הלוך חזור: אחרי הסוף חוזר בדרך ההפוכה</label>
+  <div class="path" aria-hidden="true">${l.map((b,i)=>`<i style="height:${mx===mn?100:12+88*(b-mn)/(mx-mn)}%"${on&&i===P.view?' class="cur"':''}></i>`).join('')}</div>
+  <p class="sum">${up?'עולה':'יורד'} ${clampB(p.from)}→${clampB(p.to)}${p.trip&&l.length>1?' וחוזר':''} · ${l.length} שלבים · כ־${mmss(pdur(p))} דק׳</p>
+  <button class="btn go" data-a="prun">${on?'עצור תוכנית':'הפעל תוכנית'}</button></section>`}).join('')+
+ `<div class="add"><p>ליצור תוכנית אימון חדשה?</p><button class="btn" data-a="padd">כן, תוכנית חדשה</button></div>`;
+}
+let pmsgT;
+function pmsg(t){clearTimeout(pmsgT);$('#pstat').hidden=false;$('#pname').textContent=t;$('#ptxt').textContent='';$('#pfill').style.width='100%';pmsgT=setTimeout(()=>{if(!P)$('#pstat').hidden=true},4000)}
+function progUI(now){
+ let cur=P.hist[0];for(const h of P.hist)if(h.t<=now)cur=h;
+ const i=cur.idx,n=P.list.length,nx=P.list[i+1],b=P.list[i];
+ const dir=nx==null?'שלב אחרון':nx>b?'↑ עולה':'↓ יורד';
+ let rem,part;
+ if(P.unit==='sec'){const r=Math.max(0,P.every-(now-cur.t));rem=`עוד ${Math.ceil(r)} שנ׳`;part=1-r/P.every}
+ else{const v=Math.min(P.vbar||1,P.every);rem=`תיבה ${v}/${P.every}`;part=(v-1)/P.every}
+ const s=`${b} BPM · שלב ${i+1}/${n} · ${dir} · ${rem}`;
+ if($('#ptxt').textContent!==s)$('#ptxt').textContent=s;
+ $('#pname').textContent=P.name;$('#pfill').style.width=((i+part)/n*100).toFixed(1)+'%';
+ if(P.view!==i){P.view=i;const el=document.querySelector(`.prog[data-id="${P.pid}"] .path`);if(el)[...el.children].forEach((c,k)=>c.classList.toggle('cur',k===i))}
+}
+$('#progs').addEventListener('change',e=>{
+ const f=e.target.dataset.f;if(!f)return;const p=S.progs.find(x=>x.id===e.target.closest('.prog').dataset.id);
+ if(f==='name')p.name=e.target.value.trim()||'תוכנית';
+ else if(f==='trip')p.trip=e.target.checked;
+ else if(f==='from'||f==='to')p[f]=clampB(e.target.value);
+ else p[f]=Math.max(1,Math.min(f==='step'?200:999,Math.round(+e.target.value)||1));
+ renderProgs();save();
+});
+$('#progs').addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='padd'){const p=defProg();p.name='תוכנית '+(S.progs.length+1);S.progs.push(p);renderProgs();save();
+  const el=document.querySelector(`.prog[data-id="${p.id}"]`);el&&el.scrollIntoView({behavior:'smooth',block:'start'});return}
+ const p=S.progs.find(x=>x.id===b.closest('.prog').dataset.id);
+ if(a==='pdel'){if(P&&P.pid===p.id)stop();S.progs=S.progs.filter(x=>x!==p)}
+ if(a==='unit')p.unit=b.dataset.v;
+ if(a==='prun'){
+  if(P&&P.pid===p.id){stop();return}
+  if(playing)stop();
+  P={pid:p.id,name:p.name,list:plist(p),unit:p.unit,every:Math.max(1,p.every),view:0};
+  S.bpm=P.list[0];showBpm();start();
+ }
+ renderProgs();save();
+});
+
+/* ---------- tabs ---------- */
+function show(v){[['L','vLayers'],['P','vProg'],['M','vMixer']].forEach(([k,id])=>{$('#'+id).hidden=k!==v;$('#t'+k).classList.toggle('cur',k===v)});if(v==='M')renderMixer();if(v==='P')renderProgs()}
+$('#tL').onclick=()=>show('L');$('#tP').onclick=()=>show('P');$('#tM').onclick=()=>show('M');
+
+setBpm(S.bpm);renderLayers();renderMixer();renderProgs();
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

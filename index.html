@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Layer Metronome</title>
-<meta name="claude:search" content="A layered metronome for musicians, built for the iPhone screen, always in dark mode. Set the tempo with plus and minus, a rotary dial, typing or tap tempo, then stack click layers with their own time signature, subdivision 1 to 9, per-note accents and mutes, sound, swing from straight to triplet and a millisecond nudge for flams. A mixer with a draggable graphic EQ curve, pan, mute and solo, tempo-ramp training programs with round trips, and ready-made presets such as swing, shuffle, polyrhythms and odd meters. Looks like a dark hardware drum-machine panel.">
+<meta name="claude:search" content="A layered metronome for musicians, built for the iPhone screen, always in dark mode. Set the tempo with plus and minus, a rotary dial, typing or tap tempo, then stack click layers with their own time signature, subdivision 1 to 9, per-note accents and mutes, sound, swing from straight to triplet and a millisecond nudge for flams. A mixer with a draggable graphic EQ curve, pan, mute and solo, practice programs that step the tempo, a layer's subdivision or both, with round trips, a chosen meter, control of the click's sound, accents and volume, and a screen flash at each change, and ready-made presets such as swing, shuffle, polyrhythms and odd meters. Looks like a dark hardware drum-machine panel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -19,7 +19,7 @@
    IDEA: a hardware drum-machine panel: one big tempo dial, step rows per layer, channel strips with an EQ screen
    PICTURE: the tempo dial with its knurled ring, pulsing on every beat; the EQ curve in the mixer
    COLOUR and TYPE: always dark — graphite panel, signal red accent, one colour per layer; Rubik
-   LAYOUT: dial on top, views below, fixed transport bar at the bottom (layers | train | mix | presets | play) */
+   LAYOUT: dial on top, views below, fixed transport bar at the bottom (layers | practice | mix | presets | play) */
 :root{color-scheme:dark;--bg:#111318;--panel:#1b1e25;--panel2:#232731;--ink:#eef0f3;--mute:#8c92a0;--line:#2c303a;--acc:#ff5a3c}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip}
@@ -115,6 +115,8 @@ select{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);ba
 .cell.on{background:color-mix(in srgb,var(--c) 28%,transparent)}
 .cell.on i{filter:brightness(1.35)}
 .hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+.pendb{margin:0 0 8px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--ink);font-size:13px;font-weight:500}
+.pendb[hidden]{display:none}
 .add{margin-top:14px;border:1.5px dashed var(--line);border-radius:18px;padding:16px;text-align:center}
 .add p{margin:0 0 10px;font-weight:500}
 .btn{height:46px;padding:0 22px;border-radius:23px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:16px}
@@ -128,7 +130,7 @@ select{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);ba
 .nf span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .nf input{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:1}
-.seg button{flex:1;height:40px;border:0;background:var(--panel2);font-weight:700}
+.seg button{flex:1;height:40px;border:0;background:var(--panel2);font-weight:700;white-space:nowrap;padding:0 4px}
 .seg button.sel{background:var(--ink);color:var(--bg)}
 .sw{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:500;cursor:pointer}
 .sw input{position:absolute;opacity:0;width:1px;height:1px}
@@ -136,11 +138,13 @@ select{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);ba
 .sw span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .15s}
 .sw input:checked+span{background:var(--acc)}
 .sw input:checked+span::after{left:23px}
+.sw input:disabled+span{opacity:.6}
 .sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
 .path{display:flex;align-items:flex-end;gap:2px;height:56px;margin:10px 0 6px;padding:6px;border-radius:10px;background:var(--panel2)}
 .path i{flex:1;background:var(--mute);opacity:.45;border-radius:2px 2px 0 0;min-height:3px}
 .path i.cur{background:var(--acc);opacity:1}
 .sum{font-size:14px;color:var(--mute);margin:0 0 12px}
+.sub3{font-size:13px;font-weight:500;color:var(--mute);margin:16px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
 .go{width:100%;background:var(--acc);color:#fff}
 </style>
 <section class="view" id="vProg" hidden><div id="progs"></div></section>
@@ -193,9 +197,14 @@ svg.eq{display:block;width:100%;height:auto;background:#0c0e12;border-radius:12p
 .empty{color:var(--mute);font-size:14px;margin:10px 2px 0}
 .toast{position:fixed;width:max-content;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-weight:500;font-size:15px;z-index:6;box-shadow:0 6px 20px #0008;max-width:calc(100% - 28px)}
 .toast[hidden]{display:none}
+.flash{position:fixed;inset:0;background:var(--acc);opacity:0;pointer-events:none;z-index:9;transition:opacity .15s}
+.flash.on{opacity:.42;transition:none}
+.dur{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:4px 0 12px;color:var(--mute);font-size:14px}
+.dur b{font-size:34px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .toast button{flex:none;white-space:nowrap;border:0;background:var(--acc);color:#fff;border-radius:10px;height:36px;padding:0 14px;font-weight:700}
 </style>
 <section class="view" id="vPre" hidden><div id="presets"></div></section>
+<div class="flash" id="flash" aria-hidden="true"></div>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
 
 <style>
@@ -208,7 +217,7 @@ svg.eq{display:block;width:100%;height:auto;background:#0c0e12;border-radius:12p
 </style>
 <nav class="bar"><div>
   <button class="tab cur" id="tL">Layers</button>
-  <button class="tab" id="tP">Train</button>
+  <button class="tab" id="tP">Practice</button>
   <button class="tab" id="tM">Mix</button>
   <button class="tab" id="tR">Presets</button>
   <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4.5v15l12-7.5z"/></svg></button>
@@ -230,10 +239,11 @@ const BASE={num:4,den:4,sub:1,sound:'click',vol:.8,pan:0,low:0,mid:0,high:0,lf:2
 function fix(L,k){for(const x in BASE)if(L[x]===undefined)L[x]=BASE[x];if(!L.id)L.id=uid();if(!L.color)L.color=COLORS[k%COLORS.length];
  if(!Array.isArray(L.cells)||L.cells.length!==L.num*L.sub)L.cells=defCells(L.num,L.sub);return L}
 function newLayer(k){const sub=k===0?1:[2,3,4,2,3][(k-1)%5];return fix({sub,sound:SOUNDS[[0,6,1,3,4,5][k%6]][0],cells:defCells(4,sub)},k)}
-const defProg=()=>({id:uid(),name:'Gradual climb',from:60,to:120,step:5,every:4,unit:'bar',trip:true});
+const defProg=()=>({id:uid(),name:'Gradual climb',what:'tempo',from:60,to:120,step:5,sfrom:1,sto:4,layer:0,every:4,unit:'bar',trip:true,sound:'',v0:null,v1:null,acc:'set',meter:'',flash:true,solo:false});
 let S={bpm:120,master:.9,layers:[newLayer(0)]};
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.layers&&j.layers.length)S=j}catch(e){}
 if(!Array.isArray(S.progs))S.progs=[defProg()];
+S.progs.forEach(p=>{const d=defProg();for(const k of['what','sfrom','sto','layer','sound','v0','v1','acc','meter','flash','solo'])if(p[k]===undefined)p[k]=d[k]});
 if(!Array.isArray(S.presets))S.presets=[];
 S.layers.forEach(fix);
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
@@ -277,7 +287,7 @@ function ensureNodes(L){
 }
 function dropNodes(){for(const id in nodes){try{nodes[id].g.disconnect()}catch(e){}delete nodes[id]}}
 function applyMix(L){
- const n=nodes[L.id];if(!n)return;const t=ctx.currentTime,solo=S.layers.some(x=>x.solo),on=!L.mute&&(!solo||L.solo);
+ const n=nodes[L.id];if(!n)return;const t=ctx.currentTime,solo=S.layers.some(x=>x.solo),on=!L.mute&&(!solo||L.solo)&&!(P&&P.only&&P.only!==L.id);
  n.g.gain.setTargetAtTime(on?L.vol*L.vol:0,t,.015);
  n.lo.gain.setTargetAtTime(L.low,t,.02);n.mi.gain.setTargetAtTime(L.mid,t,.02);n.hi.gain.setTargetAtTime(L.high,t,.02);
  n.lo.frequency.setTargetAtTime(L.lf,t,.02);n.mi.frequency.setTargetAtTime(L.mf,t,.02);n.hi.frequency.setTargetAtTime(L.hf,t,.02);
@@ -297,28 +307,38 @@ const cellDur=(L,t)=>60/bpmAt(t)*4/L.den/L.sub;
 function align(L){
  const ref=S.layers.find(x=>x!==L&&run[x.id]);
  if(!ref)return{t:ctx.currentTime+.1,i:0};
- const r=run[ref.id],len=ref.cells.length;return{t:r.t+((len-r.i)%len)*cellDur(ref,r.t),i:0};
+ const r=run[ref.id];if(!r.c)return{t:r.t,i:0};
+ const len=r.c.cells.length;return{t:r.t+((len-r.i)%len)*cellDur(r.c,r.t),i:0};
 }
 const ended=t=>P&&P.endAt!=null&&t>=P.endAt-1e-4;
+/* Each layer plays from a snapshot (r.c) of its meter, subdivision and pattern, taken on beat 1.
+   Edits that change the structure make a new pattern array, so they wait for the next bar line;
+   tapping notes on/off edits the same array and is heard at once. */
 function tick(){
  const ahead=ctx.currentTime+.12;
  for(const L of S.layers){
-  let r=run[L.id]||(run[L.id]=align(L));const len=L.cells.length,lead=L===S.layers[0];
+  let r=run[L.id]||(run[L.id]=align(L));const lead=L===S.layers[0];
   while(r.t<ahead&&!ended(r.t)){
-   r.i%=len;
-   if(lead&&P){progStep(L,r);if(ended(r.t))break}
-   const lv=L.cells[r.i],o=(L.off||0)/1000+(L.swing&&isS2(L,r.i)?cellDur(L,r.t)*L.swing/300:0);if(lv>0)hit(L,lv,r.t+o);
-   vq.push({t:r.t+o,r:r.t,id:L.id,i:r.i,beat:r.i%L.sub===0,down:r.i===0,lead});
-   r.t+=cellDur(L,r.t);r.i=(r.i+1)%len}
+   if(!r.c||r.i>=r.c.cells.length)r.i=0;
+   if(lead&&P){progStep(r.c||L,r);if(ended(r.t))break}
+   if(r.i===0)r.c={num:L.num,den:L.den,sub:L.sub,cells:L.cells};
+   const c=r.c;
+   const lv=c.cells[r.i],o=(L.off||0)/1000+(L.swing&&isS2(c,r.i)?cellDur(c,r.t)*L.swing/300:0);if(lv>0)hit(L,lv,r.t+o);
+   vq.push({t:r.t+o,r:r.t,id:L.id,i:r.i,beat:r.i%c.sub===0,down:r.i===0,lead,cells:c.cells});
+   r.t+=cellDur(c,r.t);r.i++}
  }
 }
-/* training program: jumps land on the lead layer's bar line (bars) or next beat (time) */
+/* practice program: jumps land on the lead layer's bar line (bars) or next beat (time) */
+/* subdivision changes only ever land on the lead layer's bar line, even in time mode */
 function progStep(L,r){
  if(r.t<=P.segT+1e-6)return;
  if(P.unit==='bar'){if(r.i!==0)return;if(++P.bars>=P.every)advance(r.t)}
- else{if(r.i%L.sub!==0)return;if(r.t-P.segT>=P.every-1e-3)advance(r.t)}
+ else{if(P.subs?r.i!==0:r.i%L.sub!==0)return;if(r.t-P.segT>=P.every-1e-3)advance(r.t)}
 }
-function advance(T){P.idx++;P.bars=0;P.segT=T;if(P.idx>=P.list.length){P.endAt=T;return}tmap.push({t:T,bpm:P.list[P.idx]});P.hist.push({t:T,idx:P.idx})}
+const progLayer=()=>P&&P.restore?L_(P.restore.id):null;
+function progSub(sub){const L=progLayer();if(L&&sub!=null&&L.sub!==sub){reshape(L,L.num,sub);if(P.acc&&P.acc!=='set')L.cells=accCells(L,P.acc);renderLayers()}}
+function advance(T){P.idx++;P.bars=0;P.segT=T;if(P.idx>=P.list.length){P.endAt=T;return}
+ const st=P.list[P.idx],pv=P.list[P.idx-1];if(st.bpm!==pv.bpm)tmap.push({t:T,bpm:st.bpm});progSub(st.sub);const L=progLayer(),v=pvol(P.idx);if(L&&v!=null)setVolAt(L,v/100,T);P.hist.push({t:T,idx:P.idx})}
 async function start(){
  initAudio();try{await ctx.resume()}catch(e){}
  tmap=[];const t0=ctx.currentTime+.1;run={};S.layers.forEach(L=>run[L.id]={t:t0,i:0});
@@ -329,7 +349,7 @@ async function start(){
 }
 function stop(){
  playing=false;clearInterval(timer);vq=[];run={};tmap=[];
- if(P){P=null;$('#pstat').hidden=true;renderProgs()}
+ if(P){endProg();$('#pstat').hidden=true}
  document.querySelectorAll('.cell.on').forEach(c=>c.classList.remove('on'));
  try{wl&&wl.release()}catch(e){}wl=null;
  $('#pico').innerHTML='<path d="M7 4.5v15l12-7.5z"/>';$('#play').setAttribute('aria-label','Play');
@@ -344,7 +364,9 @@ function frame(){
  if(ctx&&vq.length){const now=ctx.currentTime;const keep=[];
   for(const v of vq){if(v.t>now){keep.push(v);continue}
    if(P&&v.lead&&v.down)P.vbar=P.hist.some(h=>Math.abs(h.t-v.r)<1e-4)?1:(P.vbar||0)+1;
-   const cs=refs[v.id];if(cs){cs.forEach(c=>c.classList.remove('on'));cs[v.i]&&cs[v.i].classList.add('on')}
+   const Lx=L_(v.id),cs=refs[v.id],same=Lx&&Lx.cells===v.cells;
+   if(cs){cs.forEach(c=>c.classList.remove('on'));if(same&&cs[v.i])cs[v.i].classList.add('on')}
+   if(v.down&&same){const pb=document.querySelector(`.card[data-id="${v.id}"] .pendb`);if(pb&&!pb.hidden)pb.hidden=true}
    if(S.layers[0]&&v.id===S.layers[0].id&&v.beat){dial.classList.remove('p','down');void dial.offsetWidth;dial.classList.add('p');if(v.down)dial.classList.add('down')}}
   vq=keep}
  requestAnimationFrame(frame)}
@@ -355,7 +377,7 @@ const NAMES=[[60,'Largo'],[66,'Larghetto'],[76,'Adagio'],[108,'Andante'],[120,'M
 const bpmIn=$('#bpm');
 function showBpm(){if(document.activeElement!==bpmIn)bpmIn.value=S.bpm;$('#tname').textContent=NAMES.find(n=>S.bpm<n[0])[1]+' · BPM'}
 function setBpm(v){
- if(P){P=null;tmap=[];renderProgs();pmsg('Program cancelled: tempo changed by hand')}
+ if(P){endProg();tmap=[];pmsg('Program cancelled: tempo changed by hand')}
  tmap=[];S.bpm=Math.max(20,Math.min(400,Math.round(v)));showBpm();save()}
 bpmIn.addEventListener('focus',()=>setTimeout(()=>bpmIn.select(),0));
 bpmIn.addEventListener('keydown',e=>{if(e.key==='Enter')bpmIn.blur()});
@@ -395,6 +417,7 @@ function renderLayers(){
  <input type="range" class="offr" data-f="off" min="-60" max="60" step="1" value="${L.off}" aria-label="Nudge layer in milliseconds"></div>
  <div class="prm"><label>Swing</label><div class="step"><button data-a="swn" data-d="-5" aria-label="Less swing">−</button><button class="offv swv" data-a="sw0" aria-label="Toggle straight and triplet">${swTxt(L.swing)}</button><button data-a="swn" data-d="5" aria-label="More swing">+</button></div>
  <input type="range" class="offr" data-f="swing" min="0" max="100" step="1" value="${L.swing}" aria-label="Swing, straight to triplet"></div>
+ <p class="pendb"${playing&&run[L.id]&&run[L.id].c&&run[L.id].c.cells!==L.cells?'':' hidden'}>Change lands on beat 1 of the next bar</p>
  <div class="grid" style="--n:${L.sub};--off:${L.off};--sw:${L.swing}">${gridHTML(L)}</div>
  <p class="hint">Tap a note to cycle accent → normal → soft → muted. Nudge right plays the layer late, left plays it early; 15–30 ms gives a flam. Swing pushes the second note of each pair late, from 0 (straight) to 100 (triplet).</p></section>`).join('')+
  (S.layers.length<MAXL?`<div class="add"><p>Open another layer?</p><button class="btn" data-a="add">Yes, add a layer</button></div>`:`<div class="add max">You've reached the maximum of ${MAXL} layers</div>`);
@@ -403,7 +426,7 @@ function renderLayers(){
 function reshape(L,num,sub){
  const old=L.cells,os=L.sub,on=L.num,c=defCells(num,sub);
  for(let b=0;b<Math.min(num,on);b++){if(sub===os)for(let s=0;s<sub;s++)c[b*sub+s]=old[b*os+s];else c[b*sub]=old[b*os]}
- L.num=num;L.sub=sub;L.cells=c;if(playing)delete run[L.id];
+ L.num=num;L.sub=sub;L.cells=c;
 }
 $('#layers').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
@@ -429,7 +452,7 @@ $('#layers').addEventListener('input',e=>{
 $('#layers').addEventListener('change',e=>{
  const f=e.target.dataset.f;if(!f)return;const L=L_(e.target.closest('.card').dataset.id);
  if(f==='sound'){L.sound=e.target.value;renderMixer();if(ctx){const s=ctx.createBufferSource();ensureNodes(L);s.buffer=buf[L.sound];s.connect(nodes[L.id].lo);s.start()}}
- if(f==='den'){L.den=+e.target.value;if(playing)delete run[L.id]}
+ if(f==='den'){L.den=+e.target.value;L.cells=L.cells.slice();renderLayers()}
  save();
 });
 
@@ -486,7 +509,7 @@ const knob=(f,lab,v,min,max,st)=>`<div class="knob"><label>${lab}</label><input 
 function renderMixer(){
  const solo=S.layers.some(x=>x.solo);
  $('#mixer').innerHTML=`<section class="strip" style="--c:var(--ink)"><header><b>Master</b></header>${knob('master','Volume',S.master,0,1,.01)}</section>`+
- S.layers.map((L,k)=>`<section class="strip${L.mute||(solo&&!L.solo)?' off':''}" data-id="${L.id}" style="--c:${L.color}">
+ S.layers.map((L,k)=>`<section class="strip${L.mute||(solo&&!L.solo)||(P&&P.only&&P.only!==L.id)?' off':''}" data-id="${L.id}" style="--c:${L.color}">
  <header><span class="dot"></span><b>Layer ${k+1} <span>${esc(SNAME[L.sound])} · ${L.num}/${L.den} · ÷${L.sub}</span></b>
  <button class="tg m${L.mute?' act':''}" data-a="mute" aria-pressed="${L.mute}" aria-label="Mute">M</button><button class="tg s${L.solo?' act':''}" data-a="solo" aria-pressed="${L.solo}" aria-label="Solo">S</button></header>
  ${knob('vol','Volume',L.vol,0,1,.01)}${knob('pan','Pan',L.pan,-1,1,.02)}
@@ -508,49 +531,89 @@ $('#mixer').addEventListener('click',e=>{
  mixAll();renderMixer();save();
 });
 
-/* ---------- training programs ---------- */
+/* ---------- practice programs ---------- */
 const clampB=v=>Math.max(20,Math.min(400,Math.round(+v||0)));
+const clampS=v=>Math.max(1,Math.min(9,Math.round(+v||1)));
+function ladder(a,b,st,trip){const d=b>=a?1:-1,l=[a];while((b-l[l.length-1])*d>0)l.push(d>0?Math.min(b,l[l.length-1]+st):Math.max(b,l[l.length-1]-st));return trip&&l.length>1?l.concat(l.slice(0,-1).reverse()):l}
+/* steps: tempo ladder, subdivision ladder, or both (the full subdivision ladder at every tempo) */
 function plist(p){
- const a=clampB(p.from),b=clampB(p.to),st=Math.max(1,Math.round(p.step)||1),d=b>=a?1:-1,l=[a];
- while((b-l[l.length-1])*d>0)l.push(d>0?Math.min(b,l[l.length-1]+st):Math.max(b,l[l.length-1]-st));
- return p.trip&&l.length>1?l.concat(l.slice(0,-1).reverse()):l;
-}
-function pdur(p){const l=plist(p),L0=S.layers[0],q=L0.num*4/L0.den,n=Math.max(1,p.every);
- return p.unit==='sec'?l.length*n:l.reduce((s,b)=>s+n*q*60/b,0)}
+ const w=p.what||'tempo',
+  T=w==='sub'?[clampB(p.from)]:ladder(clampB(p.from),clampB(p.to),Math.max(1,Math.round(p.step)||1),p.trip),
+  X=w==='tempo'?[null]:ladder(clampS(p.sfrom),clampS(p.sto),1,p.trip),out=[];
+ for(const bpm of T)for(const sub of X)out.push({bpm,sub});return out}
+function pdur(p){const l=plist(p),L0=S.layers[0],lead=(S.layers[p.layer]?p.layer:0)===0,m=p.meter&&lead?p.meter.split('/').map(Number):[L0.num,L0.den],q=m[0]*4/m[1],n=Math.max(1,p.every);
+ return p.unit==='sec'?l.length*n:l.reduce((s,x)=>s+n*q*60/x.bpm,0)}
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 const nf=(f,lab,v)=>`<label class="nf"><span>${lab}</span><input type="number" inputmode="numeric" data-f="${f}" value="${v}"></label>`;
+const layerOpts=p=>S.layers.map((L,k)=>`<option value="${k}"${k===(p.layer<S.layers.length?p.layer:0)?' selected':''}>Layer ${k+1} · ${esc(SNAME[L.sound])}</option>`).join('');
+const METERS=['2/4','3/4','4/4','5/4','6/4','7/4','3/8','5/8','6/8','7/8','9/8','11/8','12/8','5/16','7/16','9/16'];
+const ACCS=[['set','Keep'],['flat','Even'],['beats','Beats'],['one','Beat 1']];
+const ACCN=Object.fromEntries(ACCS);
+/* click shape for the practice layer: keep the pattern, flatten accents, drop subdivisions, or only beat 1 */
+function accCells(L,m){return L.cells.map((v,i)=>m==='flat'?(v>0?2:0):m==='one'?(i===0?3:0):m==='beats'?(i%L.sub===0?(i===0?3:2):0):v)}
+const nvol=v=>v===''||v==null||isNaN(+v)?null:Math.max(0,Math.min(100,Math.round(+v)));
+const pvol=(i)=>P.v0==null?null:P.v0+(P.v1-P.v0)*i/Math.max(1,P.list.length-1);
+function setVolAt(L,v,T){L.vol=v;const n=nodes[L.id];if(!n)return;const solo=S.layers.some(x=>x.solo),on=!L.mute&&(!solo||L.solo)&&!(P&&P.only&&P.only!==L.id);n.g.gain.setTargetAtTime(on?v*v:0,T,.02)}
+function endProg(){const rs=P&&P.restore,L=rs&&L_(rs.id);
+ if(P&&P.unmute){P.unmute.forEach(id=>{const x=L_(id);if(x){x.mute=false;applyMix(x)}});renderMixer();save()}
+ if(L){Object.assign(L,{num:rs.num,den:rs.den,sub:rs.sub,cells:rs.cells,sound:rs.sound,vol:rs.vol});applyMix(L);renderLayers();renderMixer();save()}
+ P=null;mixAll();renderMixer();renderProgs()}
 function renderProgs(){
  $('#progs').innerHTML=S.progs.map(p=>{
-  const l=plist(p),mn=Math.min(...l),mx=Math.max(...l),on=P&&P.pid===p.id,up=clampB(p.to)>=clampB(p.from);
+  const w=p.what||'tempo',l=plist(p),vals=l.map(x=>w==='sub'?x.sub:x.bpm),mn=Math.min(...vals),mx=Math.max(...vals),on=P&&P.pid===p.id;
+  const tTxt=w==='sub'?`${clampB(p.from)} BPM`:`${clampB(p.from)}→${clampB(p.to)} BPM`;
+  const sTxt=(w==='tempo'?'':` · ÷${clampS(p.sfrom)}→÷${clampS(p.sto)}${w==='both'?' at each tempo':''}`)
+   +(p.v0!=null?` · volume ${p.v0}${p.v1!==p.v0?'→'+p.v1:''}%`:'')+(p.meter?' · in '+p.meter:'')+(p.sound?' · '+SNAME[p.sound]:'')+((p.acc||'set')!=='set'?' · accents: '+ACCN[p.acc]:'');
   return `<section class="card prog" data-id="${p.id}" style="--c:var(--acc)">
   <header><input class="pname" data-f="name" value="${esc(p.name)}" aria-label="Program name"><button class="ico" data-a="pdel" aria-label="Delete program">✕</button></header>
-  <div class="pgrid">${nf('from','Start tempo',p.from)}${nf('to','End tempo',p.to)}${nf('step','Jump size (BPM)',p.step)}${nf('every',p.unit==='bar'?'Every how many bars':'Every how many seconds',p.every)}</div>
+  <div class="prm"><label>Change</label><div class="seg">${[['tempo','Tempo'],['sub','Subdiv.'],['both','Both']].map(([v,n])=>`<button data-a="what" data-v="${v}" class="${w===v?'sel':''}">${n}</button>`).join('')}</div></div>
+  <div class="pgrid">${w==='sub'?nf('from','Tempo',p.from):nf('from','Start tempo',p.from)+nf('to','End tempo',p.to)+nf('step','Jump size (BPM)',p.step)}${w!=='tempo'?nf('sfrom','From subdivision',p.sfrom)+nf('sto','To subdivision',p.sto):''}${nf('every',p.unit==='bar'?'Every how many bars':'Every how many seconds',p.every)}</div>
   <div class="prm"><label>Jump by</label><div class="seg"><button data-a="unit" data-v="bar" class="${p.unit==='bar'?'sel':''}">Bars</button><button data-a="unit" data-v="sec" class="${p.unit==='sec'?'sel':''}">Time</button></div></div>
   <label class="sw"><input type="checkbox" data-f="trip"${p.trip?' checked':''}><span></span>Round trip: after the end, come back the same way</label>
-  <div class="path" aria-hidden="true">${l.map((b,i)=>`<i style="height:${mx===mn?100:12+88*(b-mn)/(mx-mn)}%"${on&&i===P.view?' class="cur"':''}></i>`).join('')}</div>
-  <p class="sum">${up?'Up':'Down'} ${clampB(p.from)}→${clampB(p.to)}${p.trip&&l.length>1?' and back':''} · ${l.length} steps · about ${mmss(pdur(p))} min</p>
+  <div class="path" aria-hidden="true">${l.map((x,i)=>`<i style="height:${mx===mn?100:12+88*(vals[i]-mn)/(mx-mn)}%"${on&&i===P.view?' class="cur"':''}></i>`).join('')}</div>
+  <p class="sum">${tTxt}${sTxt}${p.trip&&l.length>1?' · round trip':''} · ${l.length} steps · about ${mmss(pdur(p))} min</p>
+  <h3 class="sub3">Click</h3>
+  <div class="prm"><label>On layer</label><div class="sel-wrap"><select data-f="layer" aria-label="Layer this program controls">${layerOpts(p)}</select></div></div>
+  <div class="prm"><label>Meter</label><div class="sel-wrap"><select data-f="meter" aria-label="Meter during the program"><option value="">Layer's own meter</option>${METERS.map(m=>`<option${m===p.meter?' selected':''}>${m}</option>`).join('')}</select></div></div>
+  <div class="prm"><label>Sound</label><div class="sel-wrap"><select data-f="sound" aria-label="Sound during the program"><option value="">Layer's own sound</option>${SOUNDS.map(([v,n])=>`<option value="${v}"${v===p.sound?' selected':''}>${n}</option>`).join('')}</select></div></div>
+  <div class="prm"><label>Accents</label><div class="seg">${ACCS.map(([v,n])=>`<button data-a="acc" data-v="${v}" class="${(p.acc||'set')===v?'sel':''}">${n}</button>`).join('')}</div></div>
+  <div class="pgrid"><label class="nf"><span>Start volume %</span><input type="number" inputmode="numeric" data-f="v0" value="${p.v0??''}" placeholder="as mixed"></label><label class="nf"><span>End volume %</span><input type="number" inputmode="numeric" data-f="v1" value="${p.v1??''}" placeholder="same"></label></div>
+  <label class="sw"><input type="checkbox" data-f="solo"${p.solo||p.acc==='one'?' checked':''}${p.acc==='one'?' disabled':''}><span></span>Mute the other layers${p.acc==='one'?' (always on with Beat 1)':''}</label>
+  <label class="sw"><input type="checkbox" data-f="flash"${p.flash!==false?' checked':''}><span></span>Flash the screen at every change</label>
+  <p class="hint" style="margin:0 0 12px">The volume moves step by step from start to end, so a fade needs a few steps. ${w!=='tempo'?'Subdivision changes always land on beat 1 of the next bar. ':''}Beat 1 silences the other layers too, so only beat 1 is heard. When the program ends, everything goes back to its own meter, sound, accents, volume and subdivision.</p>
+  <div class="dur"><span>Total time</span><b>${mmss(pdur(p))}</b><span>min</span></div>
   <button class="btn go" data-a="prun">${on?'Stop program':'Start program'}</button></section>`}).join('')+
- `<div class="add"><p>Create a new training program?</p><button class="btn" data-a="padd">Yes, new program</button></div>`;
+ `<div class="add"><p>Create a new practice program?</p><button class="btn" data-a="padd">Yes, new program</button></div>`;
 }
-let pmsgT;
+let pmsgT,flashT;
+function flash(){const f=$('#flash');f.classList.add('on');clearTimeout(flashT);flashT=setTimeout(()=>f.classList.remove('on'),170)}
+
 function pmsg(t){clearTimeout(pmsgT);$('#pstat').hidden=false;$('#pname').textContent=t;$('#ptxt').textContent='';$('#pfill').style.width='100%';pmsgT=setTimeout(()=>{if(!P)$('#pstat').hidden=true},4000)}
 function progUI(now){
  let cur=P.hist[0];for(const h of P.hist)if(h.t<=now)cur=h;
- const i=cur.idx,n=P.list.length,nx=P.list[i+1],b=P.list[i];
- const dir=nx==null?'last step':nx>b?'↑ rising':'↓ falling';
+ const i=cur.idx,n=P.list.length,st=P.list[i],nx=P.list[i+1];
+ const dir=nx==null?'last step':nx.bpm>st.bpm?'↑ faster next':nx.bpm<st.bpm?'↓ slower next':`÷${nx.sub} next`;
  let rem,part;
  if(P.unit==='sec'){const r=Math.max(0,P.every-(now-cur.t));rem=`${Math.ceil(r)} s left`;part=1-r/P.every}
  else{const v=Math.min(P.vbar||1,P.every);rem=`bar ${v}/${P.every}`;part=(v-1)/P.every}
- const s=`${b} BPM · step ${i+1}/${n} · ${dir} · ${rem}`;
+ const pv=pvol(i);
+ const s=`${st.bpm} BPM${st.sub!=null?' · ÷'+st.sub:''}${pv!=null&&P.v0!==P.v1?' · vol '+Math.round(pv)+'%':''} · step ${i+1}/${n} · ${dir} · ${rem}`;
  if($('#ptxt').textContent!==s)$('#ptxt').textContent=s;
  $('#pname').textContent=P.name;$('#pfill').style.width=((i+part)/n*100).toFixed(1)+'%';
- if(P.view!==i){P.view=i;const el=document.querySelector(`.prog[data-id="${P.pid}"] .path`);if(el)[...el.children].forEach((c,k)=>c.classList.toggle('cur',k===i))}
+ if(P.view!==i){P.view=i;if(P.flash)flash();const el=document.querySelector(`.prog[data-id="${P.pid}"] .path`);if(el)[...el.children].forEach((c,k)=>c.classList.toggle('cur',k===i))}
 }
 $('#progs').addEventListener('change',e=>{
  const f=e.target.dataset.f;if(!f)return;const p=S.progs.find(x=>x.id===e.target.closest('.prog').dataset.id);
  if(f==='name')p.name=e.target.value.trim()||'Program';
  else if(f==='trip')p.trip=e.target.checked;
+ else if(f==='layer')p.layer=+e.target.value;
+ else if(f==='sound')p.sound=e.target.value;
+ else if(f==='meter')p.meter=e.target.value;
+ else if(f==='flash')p.flash=e.target.checked;
+ else if(f==='solo')p.solo=e.target.checked;
+ else if(f==='v0'||f==='v1'){p[f]=nvol(e.target.value);if(p.v0==null)p.v1=null;else if(p.v1==null)p.v1=p.v0}
  else if(f==='from'||f==='to')p[f]=clampB(e.target.value);
+ else if(f==='sfrom'||f==='sto')p[f]=clampS(e.target.value);
  else p[f]=Math.max(1,Math.min(f==='step'?200:999,Math.round(+e.target.value)||1));
  renderProgs();save();
 });
@@ -561,11 +624,21 @@ $('#progs').addEventListener('click',e=>{
  const p=S.progs.find(x=>x.id===b.closest('.prog').dataset.id);
  if(a==='pdel'){if(P&&P.pid===p.id)stop();S.progs=S.progs.filter(x=>x!==p)}
  if(a==='unit')p.unit=b.dataset.v;
+ if(a==='what')p.what=b.dataset.v;
+ if(a==='acc')p.acc=b.dataset.v;
  if(a==='prun'){
   if(P&&P.pid===p.id){stop();return}
   if(playing)stop();
-  P={pid:p.id,name:p.name,list:plist(p),unit:p.unit,every:Math.max(1,p.every),view:0};
-  S.bpm=P.list[0];showBpm();start();
+  const list=plist(p),hasSub=list[0].sub!=null,L=S.layers[p.layer]||S.layers[0];
+  P={pid:p.id,name:p.name,list,unit:p.unit,every:Math.max(1,p.every),view:0,subs:hasSub,acc:p.acc||'set',v0:p.v0,v1:p.v1??p.v0,flash:p.flash!==false,only:p.solo||p.acc==='one'?L.id:null,
+   restore:{id:L.id,num:L.num,den:L.den,sub:L.sub,cells:L.cells,sound:L.sound,vol:L.vol}};
+  if(p.meter){const [mn,md]=p.meter.split('/').map(Number);reshape(L,mn,L.sub);L.den=md}
+  if(p.sound)L.sound=p.sound;
+  if(P.v0!=null)L.vol=P.v0/100;
+  if(hasSub)progSub(list[0].sub);
+  if(P.acc!=='set'){L.cells=accCells(L,P.acc);renderLayers()}
+  if(P.acc==='one'){P.unmute=S.layers.filter(x=>x!==L&&!x.mute).map(x=>x.id);P.unmute.forEach(id=>{L_(id).mute=true});mixAll()}
+  mixAll();renderMixer();S.bpm=list[0].bpm;showBpm();start();
  }
  renderProgs();save();
 });

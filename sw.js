@@ -1,5 +1,5 @@
 // Bump VERSION on every release so phones drop the old copy.
-const VERSION = 'metronome-v4';
+const VERSION = 'metronome-v5';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

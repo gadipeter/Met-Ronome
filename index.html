@@ -1,30 +1,29 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="מטרונום">
+<meta name="apple-mobile-web-app-title" content="Metronome">
 <meta name="theme-color" content="#111318">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>מטרונום שכבות</title>
-<meta name="claude:search" content="A layered metronome for musicians, built for the iPhone screen. Set the main tempo with plus and minus buttons, a rotary wheel, typing a number or tap tempo, then stack click layers, each with its own time signature, subdivision from 1 to 9, per-note accents and mutes, and its own sound, plus a millisecond nudge that slides a layer early or late for flam practice, and a swing control that morphs paired notes from straight to triplet feel. A training tab holds tempo ramp programs: start and end tempo, jump size, jump every N seconds or bars, and an optional round trip back. A mixer tab balances the layers with volume, three-band EQ, pan, mute and solo. Looks like a dark hardware drum-machine panel.">
+<title>Layer Metronome</title>
+<meta name="claude:search" content="A layered metronome for musicians, built for the iPhone screen, always in dark mode. Set the tempo with plus and minus, a rotary dial, typing or tap tempo, then stack click layers with their own time signature, subdivision 1 to 9, per-note accents and mutes, sound, swing from straight to triplet and a millisecond nudge for flams. A mixer with a draggable graphic EQ curve, pan, mute and solo, tempo-ramp training programs with round trips, and ready-made presets such as swing, shuffle, polyrhythms and odd meters. Looks like a dark hardware drum-machine panel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a stage tool — calm, exact, large targets, nothing decorative
-   IDEA: a hardware drum-machine panel: one big tempo dial, step rows per layer, a channel-strip mixer
-   PICTURE: the tempo dial with its knurled ring, pulsing on every beat
-   COLOUR and TYPE: graphite panel, signal red accent, one colour per layer; Rubik (Hebrew + numerals)
-   LAYOUT: dial on top, layer cards below, fixed transport bar at the bottom (layers | play | mixer) */
-:root{color-scheme:light dark;--bg:light-dark(#e9e7e3,#111318);--panel:light-dark(#fff,#1b1e25);--panel2:light-dark(#f3f1ee,#232731);--ink:light-dark(#15171c,#eef0f3);--mute:light-dark(#686c75,#8c92a0);--line:light-dark(#d6d3cd,#2c303a);--acc:#ff5a3c}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+   IDEA: a hardware drum-machine panel: one big tempo dial, step rows per layer, channel strips with an EQ screen
+   PICTURE: the tempo dial with its knurled ring, pulsing on every beat; the EQ curve in the mixer
+   COLOUR and TYPE: always dark — graphite panel, signal red accent, one colour per layer; Rubik
+   LAYOUT: dial on top, views below, fixed transport bar at the bottom (layers | train | mix | presets | play) */
+:root{color-scheme:dark;--bg:#111318;--panel:#1b1e25;--panel2:#232731;--ink:#eef0f3;--mute:#8c92a0;--line:#2c303a;--acc:#ff5a3c}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip}
-body{padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+body{padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 main{max-width:560px;margin:0 auto}
 button,select,input{font:inherit;color:inherit;touch-action:manipulation}
 button{cursor:pointer}
@@ -39,7 +38,7 @@ button{cursor:pointer}
 .top{display:flex;align-items:baseline;justify-content:space-between;padding:14px 2px 4px}
 .top h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.01em}
 .top small{color:var(--mute);font-size:13px}
-.tempo{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;gap:6px;direction:ltr;margin-top:4px}
+.tempo{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;gap:6px;margin-top:4px}
 .pm{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:28px;font-weight:500;display:grid;place-items:center;user-select:none;-webkit-user-select:none}
 .pm:active{background:var(--panel2)}
 .dial{position:relative;width:min(100%,300px);aspect-ratio:1;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -59,23 +58,6 @@ button{cursor:pointer}
 .row2{display:flex;gap:10px;justify-content:center;margin:12px 0 6px}
 .tap{min-width:150px;height:48px;border-radius:24px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:16px}
 .tap:active,.tap.hit{background:var(--acc);color:#fff;border-color:var(--acc)}
-</style>
-<header class="top"><h1>מטרונום שכבות</h1><small>♩ = רבע</small></header>
-<section class="tempo" aria-label="טמפו ראשי">
-  <button class="pm" id="minus" aria-label="הורד טמפו">−</button>
-  <div class="dial" id="dial">
-    <svg viewBox="0 0 300 300" id="dsvg" aria-hidden="true">
-      <circle class="ring" cx="150" cy="150" r="146"/>
-      <circle class="glow" cx="150" cy="150" r="143"/>
-      <g id="rot"></g>
-      <circle class="core" cx="150" cy="150" r="98"/>
-    </svg>
-    <div class="center"><input id="bpm" inputmode="numeric" enterkeyhint="done" aria-label="טמפו בפעימות לדקה" value="120"><div id="tname">Allegro · BPM</div></div>
-  </div>
-  <button class="pm" id="plus" aria-label="העלה טמפו">+</button>
-</section>
-<div class="row2"><button class="tap" id="tap">TAP</button></div>
-<style>
 .pstat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:6px}
 .pstat[hidden]{display:none}
 .ptop{display:flex;justify-content:space-between;gap:10px;font-size:14px}
@@ -83,11 +65,26 @@ button{cursor:pointer}
 .pbar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
 .pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s linear}
 </style>
+<header class="top"><h1>Layer Metronome</h1><small>♩ = quarter note</small></header>
+<section class="tempo" aria-label="Main tempo">
+  <button class="pm" id="minus" aria-label="Tempo down">−</button>
+  <div class="dial" id="dial">
+    <svg viewBox="0 0 300 300" id="dsvg" aria-hidden="true">
+      <circle class="ring" cx="150" cy="150" r="146"/>
+      <circle class="glow" cx="150" cy="150" r="143"/>
+      <g id="rot"></g>
+      <circle class="core" cx="150" cy="150" r="98"/>
+    </svg>
+    <div class="center"><input id="bpm" inputmode="numeric" enterkeyhint="done" aria-label="Tempo in beats per minute" value="120"><div id="tname">Allegro · BPM</div></div>
+  </div>
+  <button class="pm" id="plus" aria-label="Tempo up">+</button>
+</section>
+<div class="row2"><button class="tap" id="tap">TAP</button></div>
 <div class="pstat" id="pstat" hidden><div class="ptop"><b id="pname"></b><span id="ptxt"></span></div><div class="pbar"><i id="pfill"></i></div></div>
 
 <style>
 .view[hidden]{display:none}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:14px;border-top:4px solid var(--c)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:14px;border-top:4px solid var(--c);overflow:hidden}
 .card header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .card header b{font-size:17px;font-weight:700;flex:none}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
@@ -95,18 +92,21 @@ button{cursor:pointer}
 select{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:16px}
 .ico{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:14px;color:var(--mute)}
 .prm{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-.prm>label{width:74px;font-size:14px;color:var(--mute);flex:none}
-.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;direction:ltr}
+.prm>label{width:84px;font-size:14px;color:var(--mute);flex:none}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .step button{width:44px;height:40px;border:0;background:var(--panel2);font-size:20px}
 .step output{width:40px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .slash{font-weight:700;color:var(--mute)}
 .den{width:76px;flex:none}
-.subs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;flex:1;direction:ltr;min-width:240px}
+.subs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;flex:1;min-width:240px}
 .subs button{height:40px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);font-weight:700;font-variant-numeric:tabular-nums}
 .subs button.sel{background:var(--c);border-color:var(--c);color:#fff}
-.grid{display:flex;flex-wrap:wrap;gap:8px;direction:ltr;margin-top:4px}
+.offv{width:78px!important;font-size:14px!important;font-weight:700;font-variant-numeric:tabular-nums}
+.offr{flex:1 1 140px}
+.grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;transform:translateX(calc(var(--off,0)*.5px));transition:transform .08s}
 .beat{display:flex;gap:3px;flex:1 1 calc(var(--n)*26px + 8px);padding:4px;border-radius:10px;background:var(--panel2)}
 .cell{flex:1;height:48px;border:0;border-radius:7px;background:transparent;padding:3px;display:flex;align-items:flex-end;position:relative}
+.cell.s2{transform:translateX(calc(var(--sw,0)*.333%));transition:transform .08s}
 .cell i{display:block;width:100%;border-radius:4px;background:var(--c);transition:height .1s}
 .cell[data-l="3"] i{height:100%}
 .cell[data-l="2"] i{height:62%;opacity:.85}
@@ -115,40 +115,38 @@ select{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);ba
 .cell.on{background:color-mix(in srgb,var(--c) 28%,transparent)}
 .cell.on i{filter:brightness(1.35)}
 .hint{font-size:13px;color:var(--mute);margin:10px 0 0}
-.card{overflow:hidden}
-.grid{transform:translateX(calc(var(--off,0)*.5px));transition:transform .08s}
-.offv{width:74px!important;font-size:14px!important;font-weight:700;font-variant-numeric:tabular-nums}
-.offr{flex:1 1 140px}
-.cell.s2{transform:translateX(calc(var(--sw,0)*.333%));transition:transform .08s}
-.prog .pname{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:16px;font-weight:700}
-.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.nf span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
-.nf input{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
-.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:1}
-.seg button{flex:1;height:40px;border:0;background:var(--panel2);font-weight:700}
-.seg button.sel{background:var(--ink);color:var(--bg)}
-.sw{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:500;cursor:pointer}
-.sw input{position:absolute;opacity:0;width:1px;height:1px}
-.sw span{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:background .15s}
-.sw span::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:right .15s}
-.sw input:checked+span{background:var(--acc)}
-.sw input:checked+span::after{right:23px}
-.sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
-.path{display:flex;align-items:flex-end;gap:2px;height:56px;margin:10px 0 6px;padding:6px;border-radius:10px;background:var(--panel2)}
-.path i{flex:1;background:var(--mute);opacity:.45;border-radius:2px 2px 0 0;min-height:3px}
-.path i.cur{background:var(--acc);opacity:1}
-.sum{font-size:14px;color:var(--mute);margin:0 0 12px}
-.go{width:100%;background:var(--acc);color:#fff}
 .add{margin-top:14px;border:1.5px dashed var(--line);border-radius:18px;padding:16px;text-align:center}
 .add p{margin:0 0 10px;font-weight:500}
 .btn{height:46px;padding:0 22px;border-radius:23px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:16px}
 .max{color:var(--mute);font-size:14px}
 </style>
 <section class="view" id="vLayers"><div id="layers"></div></section>
+
+<style>
+.prog .pname,.pinput{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:16px;font-weight:700}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.nf span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.nf input{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:1}
+.seg button{flex:1;height:40px;border:0;background:var(--panel2);font-weight:700}
+.seg button.sel{background:var(--ink);color:var(--bg)}
+.sw{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:500;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw span{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .15s}
+.sw input:checked+span{background:var(--acc)}
+.sw input:checked+span::after{left:23px}
+.sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.path{display:flex;align-items:flex-end;gap:2px;height:56px;margin:10px 0 6px;padding:6px;border-radius:10px;background:var(--panel2)}
+.path i{flex:1;background:var(--mute);opacity:.45;border-radius:2px 2px 0 0;min-height:3px}
+.path i.cur{background:var(--acc);opacity:1}
+.sum{font-size:14px;color:var(--mute);margin:0 0 12px}
+.go{width:100%;background:var(--acc);color:#fff}
+</style>
 <section class="view" id="vProg" hidden><div id="progs"></div></section>
 
 <style>
-.strip{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:14px;border-inline-start:5px solid var(--c)}
+.strip{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:14px;border-left:5px solid var(--c)}
 .strip header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .strip header b{flex:1;font-size:17px}
 .strip header span{color:var(--mute);font-size:13px;font-weight:400}
@@ -156,55 +154,91 @@ select{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);ba
 .tg.m.act{background:#e0453a;border-color:#e0453a;color:#fff}
 .tg.s.act{background:#f2b632;border-color:#f2b632;color:#1b1400}
 .strip.off{opacity:.55}
-.knob{display:grid;grid-template-columns:72px minmax(0,1fr) 58px;align-items:center;gap:10px;min-height:44px}
+.knob{display:grid;grid-template-columns:64px minmax(0,1fr) 58px;align-items:center;gap:10px;min-height:44px}
 .knob label{font-size:14px;color:var(--mute)}
 .knob output{font-size:14px;font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}
-.eqh{font-size:12px;color:var(--mute);margin:8px 0 0;border-top:1px solid var(--line);padding-top:8px}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;direction:ltr;margin:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--c,var(--acc));margin-top:-10px;border:3px solid var(--panel);box-shadow:0 1px 4px #0006}
 input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--c,var(--acc));border:3px solid var(--panel)}
-.rst{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;padding:8px 0 0}
+.eqbox{margin-top:8px;border-top:1px solid var(--line);padding-top:10px}
+.eqhd{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:6px}
+svg.eq{display:block;width:100%;height:auto;background:#0c0e12;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+.eq .gl{stroke:#232731;stroke-width:1}
+.eq .g0{stroke:#3a3f4b;stroke-width:1}
+.eq text{fill:#5d6370;font-size:9px;font-family:Rubik,sans-serif}
+.eq .area{fill:var(--c);opacity:.16}
+.eq .crv{fill:none;stroke:var(--c);stroke-width:2.5;stroke-linejoin:round}
+.eq .nd{fill:#0c0e12;stroke:var(--c);stroke-width:2.5}
+.eq .ndt{fill:var(--ink);font-size:9px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.eq .hitz{fill:transparent;cursor:grab}
+.eqr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.eqr button{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:6px 4px;font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--mute)}
+.eqr button b{display:block;color:var(--ink);font-size:13px}
+.rst{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;padding:10px 0 0}
 </style>
 <section class="view" id="vMixer" hidden><div id="mixer"></div></section>
 
 <style>
-.bar{position:fixed;inset:auto 0 0 0;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px max(14px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));z-index:5}
-.bar div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 76px;align-items:center;gap:6px}
-.tab{height:48px;border-radius:14px;border:0;background:transparent;font-weight:700;color:var(--mute)}
+.ph{font-size:13px;color:var(--mute);font-weight:500;margin:22px 2px 0}
+.pre{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 14px;margin-top:10px}
+.pre div{flex:1}
+.pre b{display:block;font-size:16px}
+.pre span{display:block;font-size:13px;color:var(--mute)}
+.pre .dots{display:flex;gap:4px;margin-top:6px}
+.pre .dots i{width:8px;height:8px;border-radius:50%}
+.lbtn{height:40px;padding:0 16px;border-radius:20px;border:0;background:var(--acc);color:#fff;font-weight:700;flex:none}
+.saverow{display:flex;gap:8px;margin-top:10px}
+.empty{color:var(--mute);font-size:14px;margin:10px 2px 0}
+.toast{position:fixed;width:max-content;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-weight:500;font-size:15px;z-index:6;box-shadow:0 6px 20px #0008;max-width:calc(100% - 28px)}
+.toast[hidden]{display:none}
+.toast button{flex:none;white-space:nowrap;border:0;background:var(--acc);color:#fff;border-radius:10px;height:36px;padding:0 14px;font-weight:700}
+</style>
+<section class="view" id="vPre" hidden><div id="presets"></div></section>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
+
+<style>
+.bar{position:fixed;inset:auto 0 0 0;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));z-index:5}
+.bar div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 72px;align-items:center;gap:4px}
+.tab{height:48px;border-radius:14px;border:0;background:transparent;font-weight:700;font-size:14px;color:var(--mute)}
 .tab.cur{background:var(--panel2);color:var(--ink)}
-.play{width:68px;height:68px;margin-top:-26px;border-radius:50%;border:4px solid var(--bg);background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px #ff5a3c55}
+.play{width:66px;height:66px;margin-top:-26px;border-radius:50%;border:4px solid var(--bg);background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px #ff5a3c55;justify-self:end}
 .play svg{width:28px;height:28px;fill:#fff}
 </style>
 <nav class="bar"><div>
-  <button class="tab cur" id="tL">שכבות</button>
-  <button class="tab" id="tP">אימון</button>
-  <button class="tab" id="tM">מיקסר</button>
-  <button class="play" id="play" aria-label="נגן"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+  <button class="tab cur" id="tL">Layers</button>
+  <button class="tab" id="tP">Train</button>
+  <button class="tab" id="tM">Mix</button>
+  <button class="tab" id="tR">Presets</button>
+  <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4.5v15l12-7.5z"/></svg></button>
 </div></nav>
 </main>
 
 <script>
 {
 const $=s=>document.querySelector(s);
-const SOUNDS=[['click','קליק'],['wood','וודבלוק'],['beep','ביפ אלקטרוני'],['clave','קלאבס'],['rim','רים'],['cowbell','קאובל'],['hat','היי-האט'],['shaker','שייקר'],['kick','קיק']];
+const SOUNDS=[['click','Click'],['wood','Woodblock'],['beep','Beep'],['clave','Claves'],['rim','Rim'],['cowbell','Cowbell'],['hat','Hi-hat'],['shaker','Shaker'],['kick','Kick']];
 const SNAME=Object.fromEntries(SOUNDS);
 const ACC={click:1.35,wood:1.25,beep:1.5,clave:1.2,rim:1.2,cowbell:1.18,hat:1,shaker:1,kick:1.12};
 const COLORS=['#ff5a3c','#2fb6c9','#f2b632','#a77bf3','#4fc27a','#ff7fb0'];
 const MAXL=6,KEY='layer-metronome.v1';
+const BANDS={low:{f:'lf',def:250,min:30,max:1000,t:'ls',n:'Low'},mid:{f:'mf',def:1300,min:150,max:8000,t:'pk',n:'Mid'},high:{f:'hf',def:4500,min:1500,max:18000,t:'hs',n:'High'}};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const defCells=(num,sub)=>Array.from({length:num*sub},(_,i)=>i===0?3:i%sub===0?2:1);
-function newLayer(k){const sub=k===0?1:[2,3,4,2,3][(k-1)%5];return{id:uid(),num:4,den:4,sub,sound:SOUNDS[[0,6,1,3,4,5][k%6]][0],cells:defCells(4,sub),vol:.8,pan:0,low:0,mid:0,high:0,mute:false,solo:false,off:0,swing:0,color:COLORS[k%COLORS.length]}}
+const BASE={num:4,den:4,sub:1,sound:'click',vol:.8,pan:0,low:0,mid:0,high:0,lf:250,mf:1300,hf:4500,mute:false,solo:false,off:0,swing:0};
+function fix(L,k){for(const x in BASE)if(L[x]===undefined)L[x]=BASE[x];if(!L.id)L.id=uid();if(!L.color)L.color=COLORS[k%COLORS.length];
+ if(!Array.isArray(L.cells)||L.cells.length!==L.num*L.sub)L.cells=defCells(L.num,L.sub);return L}
+function newLayer(k){const sub=k===0?1:[2,3,4,2,3][(k-1)%5];return fix({sub,sound:SOUNDS[[0,6,1,3,4,5][k%6]][0],cells:defCells(4,sub)},k)}
+const defProg=()=>({id:uid(),name:'Gradual climb',from:60,to:120,step:5,every:4,unit:'bar',trip:true});
 let S={bpm:120,master:.9,layers:[newLayer(0)]};
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.layers&&j.layers.length)S=j}catch(e){}
-const defProg=()=>({id:uid(),name:'עלייה הדרגתית',from:60,to:120,step:5,every:4,unit:'bar',trip:true});
 if(!Array.isArray(S.progs))S.progs=[defProg()];
-S.layers.forEach(L=>{if(typeof L.off!=='number')L.off=0;if(typeof L.swing!=='number')L.swing=0});
-/* swing: second note of each pair is pushed late; 100% = 2:1 triplet feel (shift of 1/3 cell) */
-const isS2=(L,i)=>(L.sub>1?i%L.sub:i)%2===1;
+if(!Array.isArray(S.presets))S.presets=[];
+S.layers.forEach(fix);
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
 const L_=id=>S.layers.find(l=>l.id===id);
+const isS2=(L,i)=>(L.sub>1?i%L.sub:i)%2===1;
 
 /* ---------- audio ---------- */
 let ctx=null,master=null;const buf={},nodes={};
@@ -236,14 +270,17 @@ function initAudio(){
 function ensureNodes(L){
  if(!ctx||nodes[L.id])return;
  const lo=ctx.createBiquadFilter(),mi=ctx.createBiquadFilter(),hi=ctx.createBiquadFilter(),g=ctx.createGain();
- lo.type='lowshelf';lo.frequency.value=250;mi.type='peaking';mi.frequency.value=1300;mi.Q.value=.9;hi.type='highshelf';hi.frequency.value=4500;
+ lo.type='lowshelf';mi.type='peaking';mi.Q.value=.9;hi.type='highshelf';
  lo.connect(mi);mi.connect(hi);let last=hi,p=null;
  if(ctx.createStereoPanner){p=ctx.createStereoPanner();hi.connect(p);last=p}
  last.connect(g);g.connect(master);nodes[L.id]={lo,mi,hi,p,g};applyMix(L);
 }
+function dropNodes(){for(const id in nodes){try{nodes[id].g.disconnect()}catch(e){}delete nodes[id]}}
 function applyMix(L){
  const n=nodes[L.id];if(!n)return;const t=ctx.currentTime,solo=S.layers.some(x=>x.solo),on=!L.mute&&(!solo||L.solo);
- n.g.gain.setTargetAtTime(on?L.vol*L.vol:0,t,.015);n.lo.gain.setTargetAtTime(L.low,t,.02);n.mi.gain.setTargetAtTime(L.mid,t,.02);n.hi.gain.setTargetAtTime(L.high,t,.02);
+ n.g.gain.setTargetAtTime(on?L.vol*L.vol:0,t,.015);
+ n.lo.gain.setTargetAtTime(L.low,t,.02);n.mi.gain.setTargetAtTime(L.mid,t,.02);n.hi.gain.setTargetAtTime(L.high,t,.02);
+ n.lo.frequency.setTargetAtTime(L.lf,t,.02);n.mi.frequency.setTargetAtTime(L.mf,t,.02);n.hi.frequency.setTargetAtTime(L.hf,t,.02);
  if(n.p)n.p.pan.setTargetAtTime(L.pan,t,.02);
 }
 const mixAll=()=>S.layers.forEach(applyMix);
@@ -288,14 +325,14 @@ async function start(){
  if(P){Object.assign(P,{segT:t0,hist:[{t:t0,idx:0}],idx:0,bars:0,vbar:0,endAt:null});$('#pstat').hidden=false}
  playing=true;tick();timer=setInterval(tick,25);
  try{wl=await navigator.wakeLock.request('screen')}catch(e){}
- $('#pico').innerHTML='<rect x="6" y="5" width="4.5" height="14" rx="1"/><rect x="13.5" y="5" width="4.5" height="14" rx="1"/>';$('#play').setAttribute('aria-label','עצור');
+ $('#pico').innerHTML='<rect x="6" y="5" width="4.5" height="14" rx="1"/><rect x="13.5" y="5" width="4.5" height="14" rx="1"/>';$('#play').setAttribute('aria-label','Stop');
 }
 function stop(){
  playing=false;clearInterval(timer);vq=[];run={};tmap=[];
  if(P){P=null;$('#pstat').hidden=true;renderProgs()}
  document.querySelectorAll('.cell.on').forEach(c=>c.classList.remove('on'));
  try{wl&&wl.release()}catch(e){}wl=null;
- $('#pico').innerHTML='<path d="M7 4.5v15l12-7.5z"/>';$('#play').setAttribute('aria-label','נגן');
+ $('#pico').innerHTML='<path d="M7 4.5v15l12-7.5z"/>';$('#play').setAttribute('aria-label','Play');
 }
 $('#play').onclick=()=>playing?stop():start();
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();playing?stop():start()}});
@@ -303,7 +340,7 @@ let refs={};const dial=$('#dial');
 function frame(){
  if(ctx){const now=ctx.currentTime;
   while(tmap.length&&tmap[0].t<=now){S.bpm=tmap.shift().bpm;showBpm();save()}
-  if(P&&playing){if(P.endAt!=null&&now>=P.endAt+.05){stop();pmsg('התוכנית הסתיימה')}else progUI(now)}}
+  if(P&&playing){if(P.endAt!=null&&now>=P.endAt+.05){stop();pmsg('Program finished')}else progUI(now)}}
  if(ctx&&vq.length){const now=ctx.currentTime;const keep=[];
   for(const v of vq){if(v.t>now){keep.push(v);continue}
    if(P&&v.lead&&v.down)P.vbar=P.hist.some(h=>Math.abs(h.t-v.r)<1e-4)?1:(P.vbar||0)+1;
@@ -318,7 +355,7 @@ const NAMES=[[60,'Largo'],[66,'Larghetto'],[76,'Adagio'],[108,'Andante'],[120,'M
 const bpmIn=$('#bpm');
 function showBpm(){if(document.activeElement!==bpmIn)bpmIn.value=S.bpm;$('#tname').textContent=NAMES.find(n=>S.bpm<n[0])[1]+' · BPM'}
 function setBpm(v){
- if(P){P=null;tmap=[];renderProgs();pmsg('התוכנית בוטלה: הטמפו שונה ידנית')}
+ if(P){P=null;tmap=[];renderProgs();pmsg('Program cancelled: tempo changed by hand')}
  tmap=[];S.bpm=Math.max(20,Math.min(400,Math.round(v)));showBpm();save()}
 bpmIn.addEventListener('focus',()=>setTimeout(()=>bpmIn.select(),0));
 bpmIn.addEventListener('keydown',e=>{if(e.key==='Enter')bpmIn.blur()});
@@ -342,25 +379,25 @@ $('#tap').addEventListener('pointerdown',e=>{e.preventDefault();const now=perfor
  if(taps.length>1){const avg=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/avg)}});
 
 /* ---------- layers view ---------- */
-const swTxt=v=>v===0?'ישר':v===100?'טריולה':v+'%';
-const offTxt=v=>v===0?'בזמן':(v>0?'+':'−')+Math.abs(v)+'ms';
+const swTxt=v=>v===0?'straight':v===100?'triplet':v+'%';
+const offTxt=v=>v===0?'on time':(v>0?'+':'−')+Math.abs(v)+' ms';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function gridHTML(L){let h='';for(let b=0;b<L.num;b++){h+='<div class="beat">';for(let s=0;s<L.sub;s++){const i=b*L.sub+s;h+=`<button class="cell${isS2(L,i)?' s2':''}" data-a="cell" data-i="${i}" data-l="${L.cells[i]}" aria-label="תו ${i+1}"><i></i></button>`}h+='</div>'}return h}
+function gridHTML(L){let h='';for(let b=0;b<L.num;b++){h+='<div class="beat">';for(let s=0;s<L.sub;s++){const i=b*L.sub+s;h+=`<button class="cell${isS2(L,i)?' s2':''}" data-a="cell" data-i="${i}" data-l="${L.cells[i]}" aria-label="Note ${i+1}"><i></i></button>`}h+='</div>'}return h}
 function renderLayers(){
  const box=$('#layers');
  box.innerHTML=S.layers.map((L,k)=>`<section class="card" data-id="${L.id}" style="--c:${L.color}">
- <header><span class="dot"></span><b>שכבה ${k+1}</b><div class="sel-wrap"><select data-f="sound" aria-label="סאונד">${SOUNDS.map(([v,n])=>`<option value="${v}"${v===L.sound?' selected':''}>${n}</option>`).join('')}</select></div>
- <button class="ico" data-a="reset" aria-label="איפוס תבנית" title="איפוס תבנית">↺</button>${S.layers.length>1?'<button class="ico" data-a="del" aria-label="מחק שכבה" title="מחק שכבה">✕</button>':''}</header>
- <div class="prm"><label>משקל</label><div class="step"><button data-a="num" data-d="-1" aria-label="פחות פעמות">−</button><output>${L.num}</output><button data-a="num" data-d="1" aria-label="יותר פעמות">+</button></div><span class="slash">/</span>
- <select class="den" data-f="den" aria-label="יחידת פעמה">${[2,4,8,16].map(d=>`<option${d===L.den?' selected':''}>${d}</option>`).join('')}</select></div>
- <div class="prm"><label>תת־חלוקה</label><div class="subs">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="sub" data-v="${n}" class="${n===L.sub?'sel':''}">${n}</button>`).join('')}</div></div>
- <div class="prm"><label>הזזה</label><div class="step"><button data-a="offn" data-d="-1" aria-label="הקדם במילישנייה">‹</button><button class="offv" data-a="off0" aria-label="החזר לזמן">${offTxt(L.off)}</button><button data-a="offn" data-d="1" aria-label="אחר במילישנייה">›</button></div>
- <input type="range" class="offr" data-f="off" min="-60" max="60" step="1" value="${L.off}" aria-label="הזזת השכבה במילישניות"></div>
- <div class="prm"><label>סווינג</label><div class="step"><button data-a="swn" data-d="-5" aria-label="פחות סווינג">−</button><button class="offv swv" data-a="sw0" aria-label="החזר לישר">${swTxt(L.swing)}</button><button data-a="swn" data-d="5" aria-label="יותר סווינג">+</button></div>
- <input type="range" class="offr" data-f="swing" min="0" max="100" step="1" value="${L.swing}" aria-label="סווינג, מישר לטריולה"></div>
+ <header><span class="dot"></span><b>Layer ${k+1}</b><div class="sel-wrap"><select data-f="sound" aria-label="Sound">${SOUNDS.map(([v,n])=>`<option value="${v}"${v===L.sound?' selected':''}>${n}</option>`).join('')}</select></div>
+ <button class="ico" data-a="reset" aria-label="Reset pattern" title="Reset pattern">↺</button>${S.layers.length>1?'<button class="ico" data-a="del" aria-label="Delete layer" title="Delete layer">✕</button>':''}</header>
+ <div class="prm"><label>Meter</label><div class="step"><button data-a="num" data-d="-1" aria-label="Fewer beats">−</button><output>${L.num}</output><button data-a="num" data-d="1" aria-label="More beats">+</button></div><span class="slash">/</span>
+ <select class="den" data-f="den" aria-label="Beat unit">${[2,4,8,16].map(d=>`<option${d===L.den?' selected':''}>${d}</option>`).join('')}</select></div>
+ <div class="prm"><label>Subdivision</label><div class="subs">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="sub" data-v="${n}" class="${n===L.sub?'sel':''}">${n}</button>`).join('')}</div></div>
+ <div class="prm"><label>Nudge</label><div class="step"><button data-a="offn" data-d="-1" aria-label="1 ms earlier">‹</button><button class="offv" data-a="off0" aria-label="Back on time">${offTxt(L.off)}</button><button data-a="offn" data-d="1" aria-label="1 ms later">›</button></div>
+ <input type="range" class="offr" data-f="off" min="-60" max="60" step="1" value="${L.off}" aria-label="Nudge layer in milliseconds"></div>
+ <div class="prm"><label>Swing</label><div class="step"><button data-a="swn" data-d="-5" aria-label="Less swing">−</button><button class="offv swv" data-a="sw0" aria-label="Toggle straight and triplet">${swTxt(L.swing)}</button><button data-a="swn" data-d="5" aria-label="More swing">+</button></div>
+ <input type="range" class="offr" data-f="swing" min="0" max="100" step="1" value="${L.swing}" aria-label="Swing, straight to triplet"></div>
  <div class="grid" style="--n:${L.sub};--off:${L.off};--sw:${L.swing}">${gridHTML(L)}</div>
- <p class="hint">הקשה על תו מחליפה: מודגש ← רגיל ← חלש ← מושתק. הזזה: גרירה ימינה מאחרת את השכבה, שמאלה מקדימה. 15–30ms נותן פלאם. סווינג: מאחר את התו השני בכל זוג, מ־0 (ישר) עד 100 (טריולה).</p></section>`).join('')+
- (S.layers.length<MAXL?`<div class="add"><p>לפתוח שכבה נוספת?</p><button class="btn" data-a="add">כן, פתח שכבה</button></div>`:`<div class="add max">הגעת למקסימום של ${MAXL} שכבות</div>`);
+ <p class="hint">Tap a note to cycle accent → normal → soft → muted. Nudge right plays the layer late, left plays it early; 15–30 ms gives a flam. Swing pushes the second note of each pair late, from 0 (straight) to 100 (triplet).</p></section>`).join('')+
+ (S.layers.length<MAXL?`<div class="add"><p>Open another layer?</p><button class="btn" data-a="add">Yes, add a layer</button></div>`:`<div class="add max">You've reached the maximum of ${MAXL} layers</div>`);
  refs={};box.querySelectorAll('.card').forEach(c=>refs[c.dataset.id]=[...c.querySelectorAll('.cell')]);
 }
 function reshape(L,num,sub){
@@ -376,12 +413,12 @@ $('#layers').addEventListener('click',e=>{
  if(a==='cell'){const i=+b.dataset.i,nx={3:2,2:1,1:0,0:3}[L.cells[i]];L.cells[i]=nx;b.dataset.l=nx;save();return}
  if(a==='del'){const n=nodes[L.id];if(n){n.g.disconnect();delete nodes[L.id]}delete run[L.id];S.layers=S.layers.filter(x=>x!==L);mixAll();renderLayers();renderMixer();save();return}
  if(a==='reset')L.cells=defCells(L.num,L.sub);
+ if(a==='num')reshape(L,Math.max(1,Math.min(16,L.num+ +b.dataset.d)),L.sub);
+ if(a==='sub')reshape(L,L.num,+b.dataset.v);
  if(a==='offn')L.off=Math.max(-60,Math.min(60,L.off+ +b.dataset.d));
  if(a==='off0')L.off=0;
  if(a==='swn')L.swing=Math.max(0,Math.min(100,L.swing+ +b.dataset.d));
  if(a==='sw0')L.swing=L.swing===0?100:0;
- if(a==='num')reshape(L,Math.max(1,Math.min(16,L.num+ +b.dataset.d)),L.sub);
- if(a==='sub')reshape(L,L.num,+b.dataset.v);
  renderLayers();save();
 });
 $('#layers').addEventListener('input',e=>{
@@ -396,20 +433,66 @@ $('#layers').addEventListener('change',e=>{
  save();
 });
 
+/* ---------- graphic EQ (curve computed with the same biquad maths the audio engine uses) ---------- */
+const SR=48000,FMIN=20,FMAX=20000,X0=10,XW=300,YC=74,YS=60/15,MIDQ=.9;
+const fx=f=>X0+XW*Math.log(f/FMIN)/Math.log(FMAX/FMIN);
+const xf=x=>FMIN*Math.pow(FMAX/FMIN,(x-X0)/XW);
+const gy=g=>YC-g*YS;
+function coef(t,f0,g){const A=10**(g/40),w=TAU*f0/SR,c=Math.cos(w),s=Math.sin(w);
+ if(t==='pk'){const al=s/(2*MIDQ);return[1+al*A,-2*c,1-al*A,1+al/A,-2*c,1-al/A]}
+ const r=2*Math.sqrt(A)*s/2*Math.SQRT2;
+ if(t==='ls')return[A*((A+1)-(A-1)*c+r),2*A*((A-1)-(A+1)*c),A*((A+1)-(A-1)*c-r),(A+1)+(A-1)*c+r,-2*((A-1)+(A+1)*c),(A+1)+(A-1)*c-r];
+ return[A*((A+1)+(A-1)*c+r),-2*A*((A-1)+(A+1)*c),A*((A+1)+(A-1)*c-r),(A+1)-(A-1)*c+r,2*((A-1)-(A+1)*c),(A+1)-(A-1)*c-r]}
+function magDb(k,f){const w=TAU*f/SR,c1=Math.cos(w),s1=Math.sin(w),c2=Math.cos(2*w),s2=Math.sin(2*w);
+ const nr=k[0]+k[1]*c1+k[2]*c2,ni=-(k[1]*s1+k[2]*s2),dr=k[3]+k[4]*c1+k[5]*c2,di=-(k[4]*s1+k[5]*s2);
+ return 10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di))}
+const hz=f=>f<1000?Math.round(f)+' Hz':(f/1000).toFixed(f<10000?1:0)+' kHz';
+const db=v=>(v>0?'+':'')+(+v).toFixed(1)+' dB';
+function eqSVG(L){
+ const ks=Object.entries(BANDS).map(([b,o])=>coef(o.t,L[o.f],L[b]));
+ let d='';for(let i=0;i<=150;i++){const x=X0+XW*i/150,f=xf(x);let g=0;for(const k of ks)g+=magDb(k,f);g=Math.max(-15,Math.min(15,g));d+=(i?'L':'M')+x.toFixed(1)+' '+gy(g).toFixed(1)}
+ let h='';
+ for(const g of[-12,-6,6,12])h+=`<line class="gl" x1="${X0}" x2="${X0+XW}" y1="${gy(g)}" y2="${gy(g)}"/><text x="${X0+2}" y="${gy(g)-3}">${g>0?'+':''}${g}</text>`;
+ for(const f of[50,100,200,500,1000,2000,5000,10000])h+=`<line class="gl" y1="8" y2="140" x1="${fx(f)}" x2="${fx(f)}"/>`;
+ for(const [f,t] of[[100,'100'],[1000,'1k'],[10000,'10k']])h+=`<text x="${fx(f)+3}" y="140">${t}</text>`;
+ h+=`<line class="g0" x1="${X0}" x2="${X0+XW}" y1="${YC}" y2="${YC}"/>`;
+ h+=`<path class="area" d="${d}L${X0+XW} ${YC}L${X0} ${YC}Z"/><path class="crv" d="${d}"/>`;
+ for(const [b,o] of Object.entries(BANDS)){const x=fx(L[o.f]),y=gy(L[b]);
+  h+=`<circle class="nd" cx="${x}" cy="${y}" r="10"/><text class="ndt" x="${x}" y="${y}">${o.n[0]}</text><circle class="hitz" data-b="${b}" cx="${x}" cy="${y}" r="22"/>`}
+ return h}
+const eqRead=L=>Object.entries(BANDS).map(([b,o])=>`<button data-a="band" data-b="${b}" aria-label="Reset ${o.n}"><b>${o.n} ${db(L[b])}</b>${hz(L[o.f])}</button>`).join('');
+let eqDrag=null,lastTap={};
+$('#mixer').addEventListener('pointerdown',e=>{
+ const n=e.target.closest('[data-b]');if(!n||!n.closest('svg.eq'))return;e.preventDefault();
+ const strip=n.closest('.strip'),L=L_(strip.dataset.id),b=n.dataset.b,now=performance.now();
+ if(lastTap.id===L.id&&lastTap.b===b&&now-lastTap.t<320){resetBand(L,b);redrawEq(strip,L);lastTap={};return}
+ lastTap={id:L.id,b,t:now};eqDrag={strip,L,b,svg:n.closest('svg.eq')};
+});
+document.addEventListener('pointermove',e=>{
+ if(!eqDrag)return;const {strip,L,b,svg:s}=eqDrag,r=s.getBoundingClientRect(),o=BANDS[b];
+ const x=(e.clientX-r.left)/r.width*320,y=(e.clientY-r.top)/r.height*150;
+ L[o.f]=Math.round(Math.max(o.min,Math.min(o.max,xf(x))));
+ let g=Math.max(-12,Math.min(12,(YC-y)/YS));g=Math.abs(g)<.4?0:Math.round(g*2)/2;L[b]=g;
+ applyMix(L);redrawEq(strip,L);save();
+});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>eqDrag=null));
+function resetBand(L,b){L[b]=0;L[BANDS[b].f]=BANDS[b].def;applyMix(L);save()}
+function redrawEq(strip,L){strip.querySelector('svg.eq').innerHTML=eqSVG(L);strip.querySelector('.eqr').innerHTML=eqRead(L)}
+
 /* ---------- mixer view ---------- */
-const panTxt=v=>Math.abs(v)<.02?'מרכז':(v<0?'ש ':'ימ ')+Math.round(Math.abs(v)*100);
-const dbTxt=v=>(v>0?'+':'')+(+v).toFixed(1)+' dB';
-const fmt=(f,v)=>f==='vol'||f==='master'?Math.round(v*100)+'%':f==='pan'?panTxt(v):dbTxt(v);
-const knob=(f,lab,v,min,max,st)=>`<div class="knob"><label for="k-${f}">${lab}</label><input type="range" data-f="${f}" min="${min}" max="${max}" step="${st}" value="${v}" aria-label="${lab}"><output>${fmt(f,v)}</output></div>`;
+const panTxt=v=>Math.abs(v)<.02?'C':(v<0?'L':'R')+Math.round(Math.abs(v)*100);
+const fmt=(f,v)=>f==='vol'||f==='master'?Math.round(v*100)+'%':panTxt(v);
+const knob=(f,lab,v,min,max,st)=>`<div class="knob"><label>${lab}</label><input type="range" data-f="${f}" min="${min}" max="${max}" step="${st}" value="${v}" aria-label="${lab}"><output>${fmt(f,v)}</output></div>`;
 function renderMixer(){
  const solo=S.layers.some(x=>x.solo);
- $('#mixer').innerHTML=`<section class="strip" style="--c:var(--ink)"><header><b>מאסטר</b></header>${knob('master','ווליום',S.master,0,1,.01)}</section>`+
+ $('#mixer').innerHTML=`<section class="strip" style="--c:var(--ink)"><header><b>Master</b></header>${knob('master','Volume',S.master,0,1,.01)}</section>`+
  S.layers.map((L,k)=>`<section class="strip${L.mute||(solo&&!L.solo)?' off':''}" data-id="${L.id}" style="--c:${L.color}">
- <header><span class="dot"></span><b>שכבה ${k+1} <span>${esc(SNAME[L.sound])} · ${L.num}/${L.den} · ÷${L.sub}</span></b>
- <button class="tg m${L.mute?' act':''}" data-a="mute" aria-pressed="${L.mute}" aria-label="השתק">M</button><button class="tg s${L.solo?' act':''}" data-a="solo" aria-pressed="${L.solo}" aria-label="סולו">S</button></header>
- ${knob('vol','ווליום',L.vol,0,1,.01)}${knob('pan','צידוד',L.pan,-1,1,.02)}
- <p class="eqh">איקיו</p>${knob('low','נמוכים',L.low,-12,12,.5)}${knob('mid','אמצע',L.mid,-12,12,.5)}${knob('high','גבוהים',L.high,-12,12,.5)}
- <button class="rst" data-a="flat">איפוס ערוץ</button></section>`).join('');
+ <header><span class="dot"></span><b>Layer ${k+1} <span>${esc(SNAME[L.sound])} · ${L.num}/${L.den} · ÷${L.sub}</span></b>
+ <button class="tg m${L.mute?' act':''}" data-a="mute" aria-pressed="${L.mute}" aria-label="Mute">M</button><button class="tg s${L.solo?' act':''}" data-a="solo" aria-pressed="${L.solo}" aria-label="Solo">S</button></header>
+ ${knob('vol','Volume',L.vol,0,1,.01)}${knob('pan','Pan',L.pan,-1,1,.02)}
+ <div class="eqbox"><div class="eqhd"><span>EQ: drag the dots</span><span>double-tap a dot to reset</span></div>
+ <svg class="eq" viewBox="0 0 320 150" aria-label="EQ curve for layer ${k+1}">${eqSVG(L)}</svg><div class="eqr">${eqRead(L)}</div></div>
+ <button class="rst" data-a="flat">Reset channel</button></section>`).join('');
 }
 $('#mixer').addEventListener('input',e=>{
  const f=e.target.dataset.f;if(!f)return;const v=+e.target.value;e.target.nextElementSibling.textContent=fmt(f,v);
@@ -417,10 +500,11 @@ $('#mixer').addEventListener('input',e=>{
  else{const L=L_(e.target.closest('.strip').dataset.id);L[f]=v;applyMix(L)}save();
 });
 $('#mixer').addEventListener('click',e=>{
- const b=e.target.closest('[data-a]');if(!b)return;const L=L_(b.closest('.strip').dataset.id);
+ const b=e.target.closest('button[data-a]');if(!b)return;const strip=b.closest('.strip'),L=L_(strip.dataset.id);
+ if(b.dataset.a==='band'){resetBand(L,b.dataset.b);redrawEq(strip,L);return}
  if(b.dataset.a==='mute')L.mute=!L.mute;
  if(b.dataset.a==='solo')L.solo=!L.solo;
- if(b.dataset.a==='flat')Object.assign(L,{vol:.8,pan:0,low:0,mid:0,high:0});
+ if(b.dataset.a==='flat')Object.assign(L,{vol:.8,pan:0,low:0,mid:0,high:0,lf:250,mf:1300,hf:4500});
  mixAll();renderMixer();save();
 });
 
@@ -439,32 +523,32 @@ function renderProgs(){
  $('#progs').innerHTML=S.progs.map(p=>{
   const l=plist(p),mn=Math.min(...l),mx=Math.max(...l),on=P&&P.pid===p.id,up=clampB(p.to)>=clampB(p.from);
   return `<section class="card prog" data-id="${p.id}" style="--c:var(--acc)">
-  <header><input class="pname" data-f="name" value="${esc(p.name)}" aria-label="שם התוכנית"><button class="ico" data-a="pdel" aria-label="מחק תוכנית">✕</button></header>
-  <div class="pgrid">${nf('from','טמפו התחלה',p.from)}${nf('to','טמפו סיום',p.to)}${nf('step','גודל קפיצה (BPM)',p.step)}${nf('every',p.unit==='bar'?'כל כמה תיבות':'כל כמה שניות',p.every)}</div>
-  <div class="prm"><label>קפיצה לפי</label><div class="seg"><button data-a="unit" data-v="bar" class="${p.unit==='bar'?'sel':''}">תיבות</button><button data-a="unit" data-v="sec" class="${p.unit==='sec'?'sel':''}">זמן</button></div></div>
-  <label class="sw"><input type="checkbox" data-f="trip"${p.trip?' checked':''}><span></span>הלוך חזור: אחרי הסוף חוזר בדרך ההפוכה</label>
+  <header><input class="pname" data-f="name" value="${esc(p.name)}" aria-label="Program name"><button class="ico" data-a="pdel" aria-label="Delete program">✕</button></header>
+  <div class="pgrid">${nf('from','Start tempo',p.from)}${nf('to','End tempo',p.to)}${nf('step','Jump size (BPM)',p.step)}${nf('every',p.unit==='bar'?'Every how many bars':'Every how many seconds',p.every)}</div>
+  <div class="prm"><label>Jump by</label><div class="seg"><button data-a="unit" data-v="bar" class="${p.unit==='bar'?'sel':''}">Bars</button><button data-a="unit" data-v="sec" class="${p.unit==='sec'?'sel':''}">Time</button></div></div>
+  <label class="sw"><input type="checkbox" data-f="trip"${p.trip?' checked':''}><span></span>Round trip: after the end, come back the same way</label>
   <div class="path" aria-hidden="true">${l.map((b,i)=>`<i style="height:${mx===mn?100:12+88*(b-mn)/(mx-mn)}%"${on&&i===P.view?' class="cur"':''}></i>`).join('')}</div>
-  <p class="sum">${up?'עולה':'יורד'} ${clampB(p.from)}→${clampB(p.to)}${p.trip&&l.length>1?' וחוזר':''} · ${l.length} שלבים · כ־${mmss(pdur(p))} דק׳</p>
-  <button class="btn go" data-a="prun">${on?'עצור תוכנית':'הפעל תוכנית'}</button></section>`}).join('')+
- `<div class="add"><p>ליצור תוכנית אימון חדשה?</p><button class="btn" data-a="padd">כן, תוכנית חדשה</button></div>`;
+  <p class="sum">${up?'Up':'Down'} ${clampB(p.from)}→${clampB(p.to)}${p.trip&&l.length>1?' and back':''} · ${l.length} steps · about ${mmss(pdur(p))} min</p>
+  <button class="btn go" data-a="prun">${on?'Stop program':'Start program'}</button></section>`}).join('')+
+ `<div class="add"><p>Create a new training program?</p><button class="btn" data-a="padd">Yes, new program</button></div>`;
 }
 let pmsgT;
 function pmsg(t){clearTimeout(pmsgT);$('#pstat').hidden=false;$('#pname').textContent=t;$('#ptxt').textContent='';$('#pfill').style.width='100%';pmsgT=setTimeout(()=>{if(!P)$('#pstat').hidden=true},4000)}
 function progUI(now){
  let cur=P.hist[0];for(const h of P.hist)if(h.t<=now)cur=h;
  const i=cur.idx,n=P.list.length,nx=P.list[i+1],b=P.list[i];
- const dir=nx==null?'שלב אחרון':nx>b?'↑ עולה':'↓ יורד';
+ const dir=nx==null?'last step':nx>b?'↑ rising':'↓ falling';
  let rem,part;
- if(P.unit==='sec'){const r=Math.max(0,P.every-(now-cur.t));rem=`עוד ${Math.ceil(r)} שנ׳`;part=1-r/P.every}
- else{const v=Math.min(P.vbar||1,P.every);rem=`תיבה ${v}/${P.every}`;part=(v-1)/P.every}
- const s=`${b} BPM · שלב ${i+1}/${n} · ${dir} · ${rem}`;
+ if(P.unit==='sec'){const r=Math.max(0,P.every-(now-cur.t));rem=`${Math.ceil(r)} s left`;part=1-r/P.every}
+ else{const v=Math.min(P.vbar||1,P.every);rem=`bar ${v}/${P.every}`;part=(v-1)/P.every}
+ const s=`${b} BPM · step ${i+1}/${n} · ${dir} · ${rem}`;
  if($('#ptxt').textContent!==s)$('#ptxt').textContent=s;
  $('#pname').textContent=P.name;$('#pfill').style.width=((i+part)/n*100).toFixed(1)+'%';
  if(P.view!==i){P.view=i;const el=document.querySelector(`.prog[data-id="${P.pid}"] .path`);if(el)[...el.children].forEach((c,k)=>c.classList.toggle('cur',k===i))}
 }
 $('#progs').addEventListener('change',e=>{
  const f=e.target.dataset.f;if(!f)return;const p=S.progs.find(x=>x.id===e.target.closest('.prog').dataset.id);
- if(f==='name')p.name=e.target.value.trim()||'תוכנית';
+ if(f==='name')p.name=e.target.value.trim()||'Program';
  else if(f==='trip')p.trip=e.target.checked;
  else if(f==='from'||f==='to')p[f]=clampB(e.target.value);
  else p[f]=Math.max(1,Math.min(f==='step'?200:999,Math.round(+e.target.value)||1));
@@ -472,7 +556,7 @@ $('#progs').addEventListener('change',e=>{
 });
 $('#progs').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
- if(a==='padd'){const p=defProg();p.name='תוכנית '+(S.progs.length+1);S.progs.push(p);renderProgs();save();
+ if(a==='padd'){const p=defProg();p.name='Program '+(S.progs.length+1);S.progs.push(p);renderProgs();save();
   const el=document.querySelector(`.prog[data-id="${p.id}"]`);el&&el.scrollIntoView({behavior:'smooth',block:'start'});return}
  const p=S.progs.find(x=>x.id===b.closest('.prog').dataset.id);
  if(a==='pdel'){if(P&&P.pid===p.id)stop();S.progs=S.progs.filter(x=>x!==p)}
@@ -486,12 +570,64 @@ $('#progs').addEventListener('click',e=>{
  renderProgs();save();
 });
 
-/* ---------- tabs ---------- */
-function show(v){[['L','vLayers'],['P','vProg'],['M','vMixer']].forEach(([k,id])=>{$('#'+id).hidden=k!==v;$('#t'+k).classList.toggle('cur',k===v)});if(v==='M')renderMixer();if(v==='P')renderProgs()}
-$('#tL').onclick=()=>show('L');$('#tP').onclick=()=>show('P');$('#tM').onclick=()=>show('M');
+/* ---------- presets ---------- */
+/* cells as strings: 3 accent, 2 normal, 1 soft, . muted */
+const pat=s=>[...s].map(c=>c==='.'?0:+c);
+const clave=(()=>{const a=Array(16).fill('.');[0,3,6].forEach(i=>a[i]='3');[10,12].forEach(i=>a[i]='2');return a.join('')})();
+const BUILTIN=[
+ {name:'Quarter notes',desc:'4/4 click, accent on 1',bpm:100,layers:[{sound:'click'}]},
+ {name:'Eighth notes',desc:'4/4 with soft off-beats',bpm:90,layers:[{sound:'click',sub:2}]},
+ {name:'Swing eighths',desc:'Triplet-swung hi-hat, rim on 2 and 4',bpm:132,layers:[{sound:'hat',sub:2,swing:100,cells:'21212121'},{sound:'rim',cells:'.3.3'}]},
+ {name:'Shuffle',desc:'Triplets with the middle note muted',bpm:96,layers:[{sound:'hat',sub:3,cells:'3.12.12.12.1'},{sound:'kick',cells:'3.2.',vol:.9}]},
+ {name:'16th groove',desc:'Hi-hat 16ths, kick and backbeat',bpm:92,layers:[{sound:'hat',sub:4,vol:.65},{sound:'kick',sub:2,cells:'3...22..',vol:.9},{sound:'rim',cells:'.3.3'}]},
+ {name:'3 against 2',desc:'Polyrhythm over two beats',bpm:80,layers:[{sound:'click',num:2,cells:'32',pan:-.4},{sound:'wood',num:2,sub:3,cells:'3.2.2.',pan:.4}]},
+ {name:'4 against 3',desc:'Polyrhythm over three beats',bpm:72,layers:[{sound:'click',num:3,cells:'322',pan:-.4},{sound:'clave',num:3,sub:4,cells:'3..2..2..2..',pan:.4}]},
+ {name:'6/8 compound',desc:'Accents on 1 and 4',bpm:90,layers:[{sound:'wood',num:6,den:8,cells:'311211'}]},
+ {name:'7/8 (2+2+3)',desc:'Odd meter, grouped 2+2+3',bpm:110,layers:[{sound:'wood',num:7,den:8,cells:'3121211'}]},
+ {name:'5/4 (3+2)',desc:'Odd meter, grouped 3+2',bpm:100,layers:[{sound:'click',num:5,cells:'31121'}]},
+ {name:'Son clave 3-2',desc:'Two bars of clave over a quarter click',bpm:100,layers:[{sound:'clave',num:8,sub:2,cells:clave},{sound:'click',num:8,cells:'31113111',vol:.55}]},
+ {name:'Flam practice',desc:'Two rims, the second 20 ms late',bpm:70,layers:[{sound:'rim',cells:'3222',pan:-.35},{sound:'wood',cells:'3222',off:20,pan:.35}]},
+];
+function buildLayers(specs){return specs.map((sp,k)=>{const L=Object.assign({},sp,{id:uid(),color:COLORS[k%COLORS.length]});if(typeof L.cells==='string')L.cells=pat(L.cells);if(L.cells)L.cells=L.cells.slice();return fix(L,k)})}
+let undoSnap=null,toastT;
+function loadPreset(pr){
+ undoSnap=JSON.stringify({bpm:S.bpm,layers:S.layers});
+ applySetup(pr.bpm,buildLayers(pr.layers));
+ toast(`Loaded “${pr.name}”`);
+}
+function applySetup(bpm,layers){
+ const was=playing;if(playing)stop();
+ dropNodes();S.bpm=bpm;S.layers=layers;if(ctx)S.layers.forEach(ensureNodes);
+ showBpm();renderLayers();renderMixer();renderProgs();renderPresets();save();if(was)start();
+}
+function toast(m){clearTimeout(toastT);$('#tmsg').textContent=m;$('#toast').hidden=false;toastT=setTimeout(()=>$('#toast').hidden=true,5000)}
+$('#undo').onclick=()=>{if(!undoSnap)return;const s=JSON.parse(undoSnap);undoSnap=null;applySetup(s.bpm,s.layers.map(fix));$('#toast').hidden=true};
+const dots=ls=>`<div class="dots">${ls.map((_,k)=>`<i style="background:${COLORS[k%COLORS.length]}"></i>`).join('')}</div>`;
+const meta=pr=>`${pr.bpm} BPM · ${pr.layers.length} layer${pr.layers.length>1?'s':''}`;
+function renderPresets(){
+ $('#presets').innerHTML=`<h2 class="ph">Save the current setup</h2>
+ <div class="saverow"><input class="pinput" id="pnew" placeholder="Preset name" maxlength="40" aria-label="Preset name"><button class="lbtn" data-a="save">Save</button></div>
+ <h2 class="ph">My presets</h2>${S.presets.length?S.presets.map(pr=>`<div class="pre" data-u="${pr.id}"><div><b>${esc(pr.name)}</b><span>${meta(pr)}</span>${dots(pr.layers)}</div><button class="ico" data-a="udel" aria-label="Delete preset">✕</button><button class="lbtn" data-a="uload">Load</button></div>`).join(''):'<p class="empty">No saved presets yet. Build a setup and save it above.</p>'}
+ <h2 class="ph">Ready-made</h2>${BUILTIN.map((pr,i)=>`<div class="pre"><div><b>${pr.name}</b><span>${pr.desc} · ${meta(pr)}</span>${dots(pr.layers)}</div><button class="lbtn" data-a="bload" data-i="${i}">Load</button></div>`).join('')}`;
+}
+$('#presets').addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='save'){const inp=$('#pnew'),name=inp.value.trim()||'Preset '+(S.presets.length+1);
+  S.presets.unshift({id:uid(),name,bpm:S.bpm,layers:JSON.parse(JSON.stringify(S.layers)).map(({id,...r})=>r)});save();renderPresets();toast(`Saved “${name}”`);$('#toast button').hidden=true;setTimeout(()=>$('#toast button').hidden=false,5000);return}
+ if(a==='bload')return loadPreset(BUILTIN[+b.dataset.i]);
+ const pr=S.presets.find(x=>x.id===b.closest('.pre').dataset.u);if(!pr)return;
+ if(a==='uload')loadPreset(pr);
+ if(a==='udel'){S.presets=S.presets.filter(x=>x!==pr);save();renderPresets()}
+});
+$('#presets').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pnew')$('[data-a="save"]').click()});
 
-setBpm(S.bpm);renderLayers();renderMixer();renderProgs();
-try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+/* ---------- tabs ---------- */
+const VIEWS=[['L','vLayers'],['P','vProg'],['M','vMixer'],['R','vPre']];
+function show(v){VIEWS.forEach(([k,id])=>{$('#'+id).hidden=k!==v;$('#t'+k).classList.toggle('cur',k===v)});if(v==='M')renderMixer();if(v==='P')renderProgs();if(v==='R')renderPresets()}
+VIEWS.forEach(([k])=>$('#t'+k).onclick=()=>show(k));
+
+setBpm(S.bpm);renderLayers();renderMixer();renderProgs();renderPresets();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
 </body>
